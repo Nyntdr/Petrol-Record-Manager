@@ -117,6 +117,49 @@ function renderDashboard() {
   // Monthly Spending Breakdown (Last 6 Months)
   const monthlySpend = getMonthlySpending(calcRecords);
 
+  // Time Frame Between Fuel Recordings
+  const dateSorted = calcRecords.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+  const intervals = [];
+  for (let i = 1; i < dateSorted.length; i++) {
+    const prevTime = new Date(dateSorted[i - 1].date).getTime();
+    const currTime = new Date(dateSorted[i].date).getTime();
+    const diff = Math.abs(currTime - prevTime) / (1000 * 60 * 60 * 24);
+    if (!isNaN(diff)) {
+      intervals.push(diff);
+    }
+  }
+
+  let avgIntervalDays = 0;
+  let minIntervalDays = 0;
+  let maxIntervalDays = 0;
+  let totalDaysSpan = 0;
+
+  if (intervals.length > 0) {
+    const sumDays = intervals.reduce((acc, val) => acc + val, 0);
+    avgIntervalDays = sumDays / intervals.length;
+    minIntervalDays = Math.min(...intervals);
+    maxIntervalDays = Math.max(...intervals);
+    totalDaysSpan = sumDays;
+  }
+
+  let intervalValueHtml = '—';
+  let intervalSubHtml = 'No intervals recorded';
+
+  if (intervals.length > 0) {
+    if (avgIntervalDays < 1) {
+      const avgHours = Math.round(avgIntervalDays * 24);
+      intervalValueHtml = `${avgHours} <span style="font-size:0.8rem; font-weight:500;">hrs</span>`;
+    } else {
+      intervalValueHtml = `${formatNumber(avgIntervalDays, 1)} <span style="font-size:0.8rem; font-weight:500;">days</span>`;
+    }
+
+    if (intervals.length === 1) {
+      intervalSubHtml = `1 interval logged`;
+    } else {
+      intervalSubHtml = `Min ${formatDurationDays(minIntervalDays, true)} • Max ${formatDurationDays(maxIntervalDays, true)}`;
+    }
+  }
+
   let html = `
     <!-- Top Row: Hero Spending Card & Extremes Card (Side-by-side on desktop) -->
     <div class="dashboard-hero-row">
@@ -127,7 +170,7 @@ function renderDashboard() {
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
           </svg>
-          <span>${calcRecords.length} fills recorded across ${formatNumber(totalDistance, 0)} ${prefs.distanceUnit}</span>
+          <span>${calcRecords.length} fills recorded across ${formatNumber(totalDistance, 0)} ${prefs.distanceUnit}${totalDaysSpan > 0 ? ` • ${formatDurationDays(totalDaysSpan, false)} span` : ''}</span>
         </div>
       </div>
 
@@ -168,7 +211,7 @@ function renderDashboard() {
       </div>
     </div>
 
-    <!-- 4 Stats Grid (4 columns on desktop, 2x2 on mobile) -->
+    <!-- 5 Stats Grid (5 columns on desktop, 2x2+1 on mobile) -->
     <div class="stats-grid">
       <div class="mini-stat-card">
         <div class="mini-stat-label">
@@ -204,6 +247,15 @@ function renderDashboard() {
         </div>
         <div class="mini-stat-value" style="color:var(--primary);">${overallEconomyText}</div>
         <div class="mini-stat-sub">Full-to-full average</div>
+      </div>
+
+      <div class="mini-stat-card" title="Average fill-up interval: ${formatNumber(avgIntervalDays, 1)} days across ${intervals.length} interval${intervals.length === 1 ? '' : 's'}${totalDaysSpan > 0 ? ` (Total tracking span: ${formatDurationDays(totalDaysSpan, false)})` : ''}">
+        <div class="mini-stat-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Time Between Fills
+        </div>
+        <div class="mini-stat-value" style="color:var(--primary);">${intervalValueHtml}</div>
+        <div class="mini-stat-sub">${intervalSubHtml}</div>
       </div>
     </div>
 
@@ -499,6 +551,12 @@ function showRecordDetailsModal(recordId) {
           </span>
         </div>
         <div class="record-detail-item">
+          <span class="detail-lbl">Time Since Last Fill</span>
+          <span class="detail-val">
+            ${rec.daysSinceLast !== null ? `<span class="val-delta">+${formatDetailedDuration(rec.daysSinceLast)}</span>` : '<span style="color:var(--text-muted);">Baseline Fill</span>'}
+          </span>
+        </div>
+        <div class="record-detail-item">
           <span class="detail-lbl">Pumped Volume</span>
           <span class="detail-val">${formatNumber(rec.volume, 2)} ${prefs.volumeUnit}</span>
         </div>
@@ -679,12 +737,18 @@ function renderRecords() {
         <article class="record-card" data-id="${rec.id}" onclick="showRecordDetailsModal('${rec.id}')" title="Click to view full record details">
           <!-- Top Row: Date, Station, Cost -->
           <div class="record-top-row">
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span class="record-date">${formatDateDisplay(rec.date)}</span>
               ${rec.station ? `
                 <span class="record-station-badge" title="${escapeHtml(rec.station)}">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                   ${escapeHtml(rec.station)}
+                </span>
+              ` : ''}
+              ${rec.daysSinceLast !== null ? `
+                <span class="record-interval-badge" title="${formatDetailedDuration(rec.daysSinceLast)} since previous fill">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  +${formatDurationDays(rec.daysSinceLast, true)}
                 </span>
               ` : ''}
             </div>
@@ -790,6 +854,10 @@ function renderRecords() {
             ${rec.deltaOdo > 0 
               ? `<span class="val-delta">+${formatNumber(rec.deltaOdo, 0)} ${prefs.distanceUnit}</span>`
               : '<span class="cell-muted">—</span>'
+            }
+            ${rec.daysSinceLast !== null 
+              ? `<span class="cell-sub" style="display:block; font-size:0.72rem; color:var(--text-secondary); margin-top:2px;" title="${formatDetailedDuration(rec.daysSinceLast)} since previous fill">⏱ +${formatDurationDays(rec.daysSinceLast, true)}</span>`
+              : ''
             }
           </td>
           <td>

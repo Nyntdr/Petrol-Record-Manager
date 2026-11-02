@@ -36,11 +36,16 @@ function computeCalculatedRecords(inputRecords) {
     item.totalCost = Number(item.totalCost) || 0;
     item.isFullTank = Boolean(item.isFullTank);
 
-    // Distance delta from immediately prior recorded entry
+    // Distance delta and time delta from immediately prior recorded entry
     if (idx === 0) {
       item.deltaOdo = 0;
+      item.daysSinceLast = null;
     } else {
       item.deltaOdo = Math.max(0, item.odometer - sorted[idx - 1].odometer);
+      const prevDate = new Date(sorted[idx - 1].date);
+      const currDate = new Date(item.date);
+      const diffMs = currDate.getTime() - prevDate.getTime();
+      item.daysSinceLast = !isNaN(diffMs) ? (Math.abs(diffMs) / (1000 * 60 * 60 * 24)) : null;
     }
 
     // Unit price for this stop
@@ -181,6 +186,50 @@ function formatDateDisplay(isoString) {
   } catch {
     return isoString;
   }
+}
+
+/**
+ * Format duration in days into compact or standard readable string
+ * e.g., "8.5 days", "1 day", "14 hrs", or compact: "8.5d", "14h"
+ */
+function formatDurationDays(days, compact = false) {
+  if (days === null || days === undefined || isNaN(days)) {
+    return compact ? '—' : 'Baseline';
+  }
+  const d = Math.abs(Number(days));
+  if (d < (1 / 24)) {
+    return compact ? '<1h' : '< 1 hour';
+  }
+  if (d < 1) {
+    const hours = Math.round(d * 24);
+    return compact ? `${hours}h` : `${hours} hour${hours === 1 ? '' : 's'}`;
+  }
+  const formatted = (d % 1 === 0) ? d.toFixed(0) : d.toFixed(1);
+  return compact ? `${formatted}d` : `${formatted} ${Number(formatted) === 1 ? 'day' : 'days'}`;
+}
+
+/**
+ * Format duration into detailed days and hours for modal dialogs
+ * e.g. "9 days, 8 hrs" or "18 hours"
+ */
+function formatDetailedDuration(days) {
+  if (days === null || days === undefined || isNaN(days)) {
+    return 'Baseline Fill';
+  }
+  const totalDays = Math.abs(Number(days));
+  if (totalDays < (1 / 24)) {
+    return 'Less than 1 hour';
+  }
+  if (totalDays < 1) {
+    const hours = Math.round(totalDays * 24);
+    return `${hours} hour${hours === 1 ? '' : 's'}`;
+  }
+  const d = Math.floor(totalDays);
+  const h = Math.round((totalDays - d) * 24);
+  if (h === 0) {
+    return `${d} ${d === 1 ? 'day' : 'days'}`;
+  }
+  return `${d} ${d === 1 ? 'day' : 'days'}, ${h} ${h === 1 ? 'hr' : 'hrs'}`;
 }
 
 /**
