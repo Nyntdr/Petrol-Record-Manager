@@ -259,21 +259,83 @@ function renderDashboard() {
       </div>
     </div>
 
-    <!-- Pure CSS/SVG Monthly Spending Chart -->
-    <div class="card card-chart">
-      <h3 class="card-title">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-        </svg>
-        Last 6 Months Spending
-      </h3>
-      <div class="chart-container" id="monthly-chart-box">
-        ${generateMonthlySvgChart(monthlySpend)}
+    <!-- Charts Grid: Monthly Spending + Efficiency Trend -->
+    <div class="dashboard-charts-grid">
+      <div class="card card-chart">
+        <div class="card-header-row">
+          <h3 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            Last 6 Months Spending
+          </h3>
+          <span class="chart-readout" id="monthly-chart-readout">Tap or hover a bar</span>
+        </div>
+        <div class="chart-container" id="monthly-chart-box">
+          ${generateMonthlySvgChart(monthlySpend)}
+        </div>
+      </div>
+
+      <div class="card card-chart">
+        <div class="card-header-row">
+          <h3 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            Efficiency Trend
+          </h3>
+          <span class="chart-readout" id="efficiency-chart-readout">${legsWithEconomy.length >= 2 ? `Last ${Math.min(legsWithEconomy.length, 10)} legs` : 'Needs 2+ full legs'}</span>
+        </div>
+        <div class="chart-container" id="efficiency-chart-box">
+          ${generateEfficiencyTrendSvgChart(legsWithEconomy)}
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Fill-Ups Preview -->
+    <div class="card card-recent-fills">
+      <div class="card-header-row">
+        <h3 class="card-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          Recent Fill-Ups
+        </h3>
+        <button type="button" class="btn-link-action" onclick="switchView('records')">
+          View All (${calcRecords.length}) →
+        </button>
+      </div>
+      <div class="recent-fills-list">
+        ${calcRecords.slice(-3).reverse().map(rec => {
+          const eff = formatEfficiencyValue(rec);
+          return `
+            <button type="button" class="recent-fill-item" onclick="showRecordDetailsModal('${rec.id}')">
+              <div class="recent-fill-left">
+                <div class="recent-fill-date">${formatDateDisplay(rec.date)}</div>
+                <div class="recent-fill-meta">
+                  ${rec.station ? escapeHtml(rec.station) + ' · ' : ''}${formatNumber(rec.volume, 2)} ${prefs.volumeUnit}${rec.deltaOdo > 0 ? ` · +${formatNumber(rec.deltaOdo, 0)} ${prefs.distanceUnit}` : ''}
+                </div>
+              </div>
+              <div class="recent-fill-right">
+                <div class="recent-fill-cost">${formatCurrency(rec.totalCost)}</div>
+                <div class="recent-fill-eff">${eff.text}</div>
+              </div>
+            </button>
+          `;
+        }).join('')}
       </div>
     </div>
   `;
 
   container.innerHTML = html;
+}
+
+/**
+ * Update an inline chart readout pill safely
+ */
+function setChartReadout(elementId, text) {
+  const el = document.getElementById(elementId);
+  if (el) el.textContent = text;
 }
 
 /**
@@ -309,6 +371,7 @@ function generateMonthlySvgChart(monthlyData) {
 
     const fill = isCurrentMonth ? 'var(--primary)' : 'rgba(16, 185, 129, 0.4)';
     const formattedAmount = `${prefs.currencySymbol}${Math.round(item.amount)}`;
+    const readoutText = `${item.label}: ${formatCurrency(item.amount)}`.replace(/'/g, "\\'");
 
     barsHtml += `
       <g>
@@ -321,7 +384,8 @@ function generateMonthlySvgChart(monthlyData) {
           ry="6" 
           fill="${fill}" 
           class="chart-bar"
-          onclick="showToast('${item.label}: ${formatCurrency(item.amount)}', 'info')"
+          onmouseenter="setChartReadout('monthly-chart-readout', '${readoutText}')"
+          onclick="setChartReadout('monthly-chart-readout', '${readoutText}')"
         >
           <title>${item.label}: ${formatCurrency(item.amount)}</title>
         </rect>
@@ -337,6 +401,97 @@ function generateMonthlySvgChart(monthlyData) {
     <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet">
       ${gridLines}
       ${barsHtml}
+    </svg>
+  `;
+}
+
+/**
+ * Generate an interactive SVG Line/Area Chart for recent full-tank efficiency legs
+ */
+function generateEfficiencyTrendSvgChart(legsWithEconomy) {
+  const recentLegs = legsWithEconomy.slice(-10);
+  if (recentLegs.length < 2) {
+    return `
+      <div class="chart-empty-inline">
+        <span>Log at least 2 full-tank legs to visualize your fuel efficiency trend.</span>
+      </div>
+    `;
+  }
+
+  const getEffNum = (leg) => {
+    if (prefs.efficiencyFormat === 'L/100km') return leg.efficiencyL100km;
+    if (prefs.efficiencyFormat === 'MPG') return leg.efficiencyMpg;
+    return leg.efficiencyKmL;
+  };
+
+  const values = recentLegs.map(getEffNum);
+  const minRaw = Math.min(...values);
+  const maxRaw = Math.max(...values);
+  const padRange = Math.max((maxRaw - minRaw) * 0.25, 0.5);
+  const minVal = Math.max(0, minRaw - padRange);
+  const maxVal = maxRaw + padRange;
+  const avgVal = values.reduce((a, b) => a + b, 0) / values.length;
+
+  const width = 480;
+  const height = 190;
+  const padTop = 24;
+  const padBottom = 28;
+  const padLeft = 24;
+  const padRight = 24;
+  const plotHeight = height - padTop - padBottom;
+  const plotWidth = width - padLeft - padRight;
+
+  const points = recentLegs.map((leg, idx) => {
+    const val = values[idx];
+    const x = padLeft + (idx / (recentLegs.length - 1)) * plotWidth;
+    const norm = maxVal > minVal ? (val - minVal) / (maxVal - minVal) : 0.5;
+    const y = padTop + plotHeight * (1 - norm);
+    return { x, y, val, leg };
+  });
+
+  const linePoints = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const areaPath = `M ${points[0].x.toFixed(1)},${padTop + plotHeight} L ${points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L ')} L ${points[points.length - 1].x.toFixed(1)},${padTop + plotHeight} Z`;
+
+  const avgNorm = maxVal > minVal ? (avgVal - minVal) / (maxVal - minVal) : 0.5;
+  const avgY = (padTop + plotHeight * (1 - avgNorm)).toFixed(1);
+
+  const dotsHtml = points.map((p, idx) => {
+    const effText = formatEfficiencyValue(p.leg).text;
+    const shortDate = formatDateDisplay(p.leg.date).split(',')[0];
+    const readout = `${shortDate}: ${effText}`.replace(/'/g, "\\'");
+    const isLast = idx === points.length - 1;
+    return `
+      <g>
+        <circle
+          cx="${p.x.toFixed(1)}"
+          cy="${p.y.toFixed(1)}"
+          r="${isLast ? 5.5 : 4.2}"
+          class="chart-line-dot ${isLast ? 'is-latest' : ''}"
+          onmouseenter="setChartReadout('efficiency-chart-readout', '${readout}')"
+          onclick="setChartReadout('efficiency-chart-readout', '${readout}')"
+        >
+          <title>${shortDate}: ${effText}</title>
+        </circle>
+        ${idx === 0 || isLast ? `
+          <text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" class="chart-value-label">${effText.split(' ')[0]}</text>
+        ` : ''}
+        <text x="${p.x.toFixed(1)}" y="${height - 8}" class="chart-label">${shortDate}</text>
+      </g>
+    `;
+  }).join('');
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="effAreaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02" />
+        </linearGradient>
+      </defs>
+      <line x1="${padLeft}" y1="${avgY}" x2="${width - padRight}" y2="${avgY}" class="chart-avg-line" />
+      <path d="${areaPath}" fill="url(#effAreaGrad)" />
+      <polyline points="${linePoints}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+      ${dotsHtml}
     </svg>
   `;
 }
@@ -364,6 +519,7 @@ function setupFormDefaults() {
   clearFormErrors();
   updateUnitPriceLive();
   updateOdometerHelper();
+  renderRecentStationChips();
 
   document.getElementById('form-view-title').textContent = 'Log Fill-Up';
   document.getElementById('form-view-subtitle').textContent = 'Enter odometer, volume & cost';
@@ -404,47 +560,112 @@ function populateFormForEdit(recordId) {
   clearFormErrors();
   updateUnitPriceLive();
   updateOdometerHelper();
+  renderRecentStationChips();
   switchView('add');
 }
 
 /**
- * Update previous odometer helper label
+ * Update previous odometer helper label and live trip distance preview
  */
 function updateOdometerHelper() {
   const helper = document.getElementById('odometer-prev-text');
+  const odoVal = parseFloat(document.getElementById('field-odometer').value);
   const sorted = records.slice().sort((a, b) => (Number(a.odometer) || 0) - (Number(b.odometer) || 0));
+
+  let refOdo = null;
+  let baseText = '';
 
   if (editingRecordId) {
     const editIdx = sorted.findIndex(r => r.id === editingRecordId);
     if (editIdx > 0) {
       const prev = sorted[editIdx - 1];
-      helper.textContent = `Prev: ${Number(prev.odometer).toLocaleString()} ${prefs.distanceUnit}`;
+      refOdo = Number(prev.odometer);
+      baseText = `Prev: ${refOdo.toLocaleString()} ${prefs.distanceUnit}`;
     } else {
-      helper.textContent = `First chronological entry`;
+      baseText = `First chronological entry`;
     }
+  } else if (sorted.length > 0) {
+    const last = sorted[sorted.length - 1];
+    refOdo = Number(last.odometer);
+    baseText = `Last: ${refOdo.toLocaleString()} ${prefs.distanceUnit}`;
   } else {
-    if (sorted.length > 0) {
-      const last = sorted[sorted.length - 1];
-      helper.textContent = `Last: ${Number(last.odometer).toLocaleString()} ${prefs.distanceUnit}`;
-    } else {
-      helper.textContent = `No previous reading logged`;
-    }
+    baseText = `No previous reading logged`;
+  }
+
+  if (refOdo !== null && !isNaN(odoVal) && odoVal > refOdo) {
+    const trip = odoVal - refOdo;
+    helper.innerHTML = `${baseText} <span class="trip-preview-badge">+${formatNumber(trip, 0)} ${prefs.distanceUnit} trip</span>`;
+  } else {
+    helper.textContent = baseText;
   }
 }
 
 /**
- * Live calculated unit price display
+ * Live bidirectional unit price & cost calculator
  */
-function updateUnitPriceLive() {
-  const vol = parseFloat(document.getElementById('field-volume').value);
-  const cost = parseFloat(document.getElementById('field-cost').value);
-  const display = document.getElementById('unit-price-val');
+function updateUnitPriceLive(source = 'cost') {
+  const volEl = document.getElementById('field-volume');
+  const costEl = document.getElementById('field-cost');
+  const unitPriceEl = document.getElementById('field-unit-price');
+  if (!unitPriceEl) return;
+
+  const vol = parseFloat(volEl.value);
+  const cost = parseFloat(costEl.value);
+  const unitPrice = parseFloat(unitPriceEl.value);
+
+  if (source === 'unitPrice') {
+    if (vol > 0 && unitPrice > 0) {
+      costEl.value = (vol * unitPrice).toFixed(2);
+    }
+    return;
+  }
 
   if (vol > 0 && cost > 0) {
-    const pricePerUnit = cost / vol;
-    display.textContent = `${prefs.currencySymbol}${pricePerUnit.toFixed(2)} / ${prefs.volumeUnit}`;
-  } else {
-    display.textContent = `— / ${prefs.volumeUnit}`;
+    unitPriceEl.value = (cost / vol).toFixed(2);
+  } else if (source !== 'volume' || !unitPrice) {
+    unitPriceEl.value = '';
+  } else if (vol > 0 && unitPrice > 0) {
+    costEl.value = (vol * unitPrice).toFixed(2);
+  }
+}
+
+/**
+ * Render clickable recent station chips for fast 1-tap entry
+ */
+function renderRecentStationChips() {
+  const container = document.getElementById('recent-station-chips');
+  if (!container) return;
+
+  const seen = new Set();
+  const recentStations = [];
+  records.slice().sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(r => {
+    const st = (r.station || '').trim();
+    if (st && !seen.has(st.toLowerCase()) && recentStations.length < 5) {
+      seen.add(st.toLowerCase());
+      recentStations.push(st);
+    }
+  });
+
+  if (recentStations.length === 0) {
+    container.innerHTML = '';
+    container.style.display = 'none';
+    return;
+  }
+
+  container.style.display = 'flex';
+  container.innerHTML = recentStations.map(st =>
+    `<button type="button" class="chip-btn station-quick-chip" onclick="selectQuickStation('${escapeHtml(st).replace(/'/g, "\\'")}')">${escapeHtml(st)}</button>`
+  ).join('');
+}
+
+/**
+ * Populate station input from a quick-pick chip
+ */
+function selectQuickStation(stationName) {
+  const input = document.getElementById('field-station');
+  if (input) {
+    input.value = stationName;
+    input.focus();
   }
 }
 
@@ -688,12 +909,15 @@ function renderRecords() {
       if (recDateOnly > filters.endDate) return false;
     }
 
+    if (filters.tankType === 'full' && !rec.isFullTank) return false;
+    if (filters.tankType === 'partial' && rec.isFullTank) return false;
+
     return true;
   });
 
-  const displayList = filtered.slice().reverse();
+  const displayList = filters.sort === 'asc' ? filtered.slice() : filtered.slice().reverse();
   const totalItems = displayList.length;
-  const isFiltered = Boolean(filters.search || filters.startDate || filters.endDate);
+  const isFiltered = Boolean(filters.search || filters.startDate || filters.endDate || filters.tankType !== 'all');
 
   document.getElementById('btn-clear-all-filters').style.display = isFiltered ? 'inline-block' : 'none';
 
@@ -721,6 +945,46 @@ function renderRecords() {
   document.getElementById('filter-count-label').textContent = isFiltered 
     ? `Showing ${startIndex + 1}–${endIndex} of ${totalItems} filtered (${records.length} total)`
     : `Showing ${startIndex + 1}–${endIndex} of ${totalItems} records`;
+
+  // Filtered Summary Strip
+  const sumCost = filtered.reduce((s, r) => s + r.totalCost, 0);
+  const sumVol = filtered.reduce((s, r) => s + r.volume, 0);
+  const sumDist = filtered.reduce((s, r) => s + (r.deltaOdo > 0 ? r.deltaOdo : 0), 0);
+  const filteredLegs = filtered.filter(r => r.efficiencyKmL !== null);
+  let avgEffStr = '—';
+  if (filteredLegs.length > 0) {
+    if (prefs.efficiencyFormat === 'L/100km') {
+      const avg = filteredLegs.reduce((s, r) => s + r.efficiencyL100km, 0) / filteredLegs.length;
+      avgEffStr = `${avg.toFixed(1)} L/100km`;
+    } else if (prefs.efficiencyFormat === 'MPG') {
+      const avg = filteredLegs.reduce((s, r) => s + r.efficiencyMpg, 0) / filteredLegs.length;
+      avgEffStr = `${avg.toFixed(1)} MPG`;
+    } else {
+      const avg = filteredLegs.reduce((s, r) => s + r.efficiencyKmL, 0) / filteredLegs.length;
+      avgEffStr = `${avg.toFixed(2)} km/L`;
+    }
+  }
+
+  const summaryStripHtml = `
+    <div class="records-summary-strip">
+      <div class="summary-pill">
+        <span class="summary-pill-lbl">Total Spent</span>
+        <span class="summary-pill-val">${formatCurrency(sumCost)}</span>
+      </div>
+      <div class="summary-pill">
+        <span class="summary-pill-lbl">Volume</span>
+        <span class="summary-pill-val">${formatNumber(sumVol, 1)} ${prefs.volumeUnit}</span>
+      </div>
+      <div class="summary-pill">
+        <span class="summary-pill-lbl">Distance</span>
+        <span class="summary-pill-val">${formatNumber(sumDist, 0)} ${prefs.distanceUnit}</span>
+      </div>
+      <div class="summary-pill">
+        <span class="summary-pill-lbl">Avg Economy</span>
+        <span class="summary-pill-val is-primary">${avgEffStr}</span>
+      </div>
+    </div>
+  `;
 
   let mainContentHtml = '';
 
@@ -973,7 +1237,7 @@ function renderRecords() {
     `;
   }
 
-  container.innerHTML = mainContentHtml + paginationHtml;
+  container.innerHTML = summaryStripHtml + mainContentHtml + paginationHtml;
 }
 
 /**
@@ -1009,6 +1273,10 @@ function updateSettingsUI() {
   document.getElementById('addon-distance-unit').textContent = prefs.distanceUnit;
   document.getElementById('addon-volume-unit').textContent = prefs.volumeUnit;
   document.getElementById('addon-currency').textContent = prefs.currencySymbol;
+  const unitCurr = document.getElementById('addon-unit-price-curr');
+  const unitVol = document.getElementById('addon-unit-price-unit');
+  if (unitCurr) unitCurr.textContent = prefs.currencySymbol;
+  if (unitVol) unitVol.textContent = prefs.volumeUnit;
 }
 
 /**
@@ -1036,6 +1304,7 @@ function switchView(viewName) {
   } else if (viewName === 'add') {
     updateOdometerHelper();
     updateUnitPriceLive();
+    renderRecentStationChips();
   }
 
   document.getElementById('main-scroll-area').scrollTo({ top: 0, behavior: 'smooth' });

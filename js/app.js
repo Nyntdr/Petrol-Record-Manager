@@ -123,11 +123,15 @@ function clearAllFilters() {
   filters.search = '';
   filters.startDate = '';
   filters.endDate = '';
+  filters.tankType = 'all';
   recordsCurrentPage = 1;
   document.getElementById('search-input').value = '';
   document.getElementById('filter-start-date').value = '';
   document.getElementById('filter-end-date').value = '';
   document.getElementById('btn-search-clear').classList.remove('visible');
+  document.querySelectorAll('#tank-filter-chips .chip-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.getAttribute('data-tank') === 'all');
+  });
   renderRecords();
 }
 
@@ -164,8 +168,11 @@ function setupEventListeners() {
 
   // Form Submission & Live Input Calculators
   document.getElementById('fuel-form').addEventListener('submit', handleFormSubmit);
-  document.getElementById('field-volume').addEventListener('input', updateUnitPriceLive);
-  document.getElementById('field-cost').addEventListener('input', updateUnitPriceLive);
+  document.getElementById('field-odometer').addEventListener('input', updateOdometerHelper);
+  document.getElementById('field-volume').addEventListener('input', () => updateUnitPriceLive('volume'));
+  document.getElementById('field-cost').addEventListener('input', () => updateUnitPriceLive('cost'));
+  const unitPriceInput = document.getElementById('field-unit-price');
+  if (unitPriceInput) unitPriceInput.addEventListener('input', () => updateUnitPriceLive('unitPrice'));
 
   // Cancel Edit Button
   document.getElementById('btn-cancel-edit').addEventListener('click', () => {
@@ -217,6 +224,30 @@ function setupEventListeners() {
   });
 
   document.getElementById('btn-clear-all-filters').addEventListener('click', clearAllFilters);
+
+  // Tank Type Filter Chips
+  document.querySelectorAll('#tank-filter-chips .chip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      filters.tankType = btn.getAttribute('data-tank');
+      recordsCurrentPage = 1;
+      document.querySelectorAll('#tank-filter-chips .chip-btn').forEach(b => {
+        b.classList.toggle('selected', b === btn);
+      });
+      renderRecords();
+    });
+  });
+
+  // Records Sort Toggle
+  const sortBtn = document.getElementById('btn-sort-records');
+  if (sortBtn) {
+    sortBtn.addEventListener('click', () => {
+      filters.sort = filters.sort === 'desc' ? 'asc' : 'desc';
+      document.getElementById('sort-records-label').textContent = filters.sort === 'desc' ? 'Newest' : 'Oldest';
+      sortBtn.classList.toggle('is-asc', filters.sort === 'asc');
+      recordsCurrentPage = 1;
+      renderRecords();
+    });
+  }
 
   // Records View Mode Switcher (Cards vs Table)
   const btnViewCards = document.getElementById('btn-view-cards');
@@ -323,7 +354,31 @@ function setupEventListeners() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Escape') {
+      closeModal();
+      return;
+    }
+
+    // Skip shortcuts when typing in form controls or when modal is open
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+    const modalOpen = document.getElementById('app-modal-backdrop').classList.contains('active');
+    if (isTyping || modalOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (e.key === '1') switchView('dashboard');
+    else if (e.key === '2' || e.key.toLowerCase() === 'n') {
+      if (editingRecordId) {
+        editingRecordId = null;
+        setupFormDefaults();
+      }
+      switchView('add');
+    } else if (e.key === '3') switchView('records');
+    else if (e.key === '4') switchView('settings');
+    else if (e.key === '/') {
+      e.preventDefault();
+      switchView('records');
+      setTimeout(() => document.getElementById('search-input').focus(), 50);
+    }
   });
 }
 

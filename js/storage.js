@@ -25,7 +25,9 @@ let editingRecordId = null;
 let filters = {
   search: '',
   startDate: '',
-  endDate: ''
+  endDate: '',
+  tankType: 'all',
+  sort: 'desc'
 };
 
 /**

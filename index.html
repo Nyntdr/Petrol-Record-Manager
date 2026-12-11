@@ -168,6 +168,12 @@
             <h2 class="page-title">Fuel Dashboard</h2>
             <p class="page-subtitle">Consumption & expense analytics</p>
           </div>
+          <button type="button" class="btn btn-primary btn-header-cta" onclick="switchView('add')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Log Fill-Up</span>
+          </button>
         </div>
 
         <div id="dashboard-content">
@@ -241,9 +247,13 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
                 </svg>
-                <span>Calculated Unit Price:</span>
+                <span>Unit Price (auto or edit):</span>
               </div>
-              <div class="unit-price-value" id="unit-price-val">—</div>
+              <div class="unit-price-input-wrap">
+                <span class="unit-price-curr" id="addon-unit-price-curr">$</span>
+                <input type="number" step="0.01" min="0.01" class="unit-price-input" id="field-unit-price" placeholder="Auto" inputmode="decimal" aria-label="Unit price per volume">
+                <span class="unit-price-unit">/ <span id="addon-unit-price-unit">L</span></span>
+              </div>
             </div>
 
             <label class="switch-row" for="field-fulltank">
@@ -271,6 +281,7 @@
             <div class="form-group">
               <label class="form-label" for="field-station">Fuel Station</label>
               <input type="text" class="input-field" id="field-station" placeholder="e.g. Shell Main St, BP, Chevron">
+              <div class="chip-group station-chips" id="recent-station-chips" aria-label="Recent fuel stations"></div>
             </div>
 
             <!-- Notes -->
@@ -339,6 +350,20 @@
               <label for="filter-end-date">To</label>
               <input type="date" id="filter-end-date">
             </div>
+          </div>
+
+          <div class="filter-chips-row">
+            <div class="chip-group" id="tank-filter-chips" role="group" aria-label="Filter by tank fill type">
+              <button type="button" class="chip-btn selected" data-tank="all">All</button>
+              <button type="button" class="chip-btn" data-tank="full">Full Tank</button>
+              <button type="button" class="chip-btn" data-tank="partial">Partial</button>
+            </div>
+            <button type="button" class="btn-sort-toggle" id="btn-sort-records" aria-label="Toggle sort order" title="Toggle sort order">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 5h10M11 9h7M11 13h4M3 17l3 3 3-3M6 18V4"/>
+              </svg>
+              <span id="sort-records-label">Newest</span>
+            </button>
           </div>
 
           <div class="filter-info-row">
