@@ -1,5 +1,5 @@
 // FuelTrack Service Worker for offline PWA functionality
-const CACHE_NAME = 'fueltrack-cache-v10';
+const CACHE_NAME = 'fueltrack-cache-v11';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -3045,3 +3045,118 @@ a:focus-visible {
   color: var(--primary);
 }
 
+/* Dashboard Bottom Grid: Recent Fill-Ups + Top Stations */
+.dashboard-bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 900px) {
+  .dashboard-bottom-grid {
+    grid-template-columns: 1.2fr 1fr;
+    gap: 20px;
+  }
+
+  .dashboard-bottom-grid.is-single {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-bottom-grid .card {
+    margin-bottom: 0;
+  }
+}
+
+.stations-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.station-stat-row {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.station-stat-row:hover {
+  border-color: var(--primary-border);
+  background: var(--bg-card-hover);
+  transform: translateY(-1px);
+}
+
+.station-stat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.station-stat-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.station-stat-cost {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.station-stat-bar-bg {
+  width: 100%;
+  height: 5px;
+  background: var(--border-subtle);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.station-stat-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  border-radius: var(--radius-full);
+}
+
+.station-stat-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+/* Native-feel press feedback & subtle custom scrollbar */
+.btn:active,
+.chip-btn:active,
+.record-card:active,
+.recent-fill-item:active,
+.station-stat-row:active {
+  transform: scale(0.985);
+}
+
+.main-content::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.main-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.main-content::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: var(--radius-full);
+}
+

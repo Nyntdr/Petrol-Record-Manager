@@ -292,33 +292,122 @@ function renderDashboard() {
       </div>
     </div>
 
-    <!-- Recent Fill-Ups Preview -->
-    <div class="card card-recent-fills">
+    <!-- Bottom Row: Recent Fill-Ups & Top Stations -->
+    <div class="dashboard-bottom-grid ${hasStationsData(calcRecords) ? '' : 'is-single'}">
+      <div class="card card-recent-fills">
+        <div class="card-header-row">
+          <h3 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            Recent Fill-Ups
+          </h3>
+          <button type="button" class="btn-link-action" onclick="switchView('records')">
+            View All (${calcRecords.length}) →
+          </button>
+        </div>
+        <div class="recent-fills-list">
+          ${calcRecords.slice(-3).reverse().map(rec => {
+            const eff = formatEfficiencyValue(rec);
+            return `
+              <button type="button" class="recent-fill-item" onclick="showRecordDetailsModal('${rec.id}')">
+                <div class="recent-fill-left">
+                  <div class="recent-fill-date">${formatDateDisplay(rec.date)}</div>
+                  <div class="recent-fill-meta">
+                    ${rec.station ? escapeHtml(rec.station) + ' · ' : ''}${formatNumber(rec.volume, 2)} ${prefs.volumeUnit}${rec.deltaOdo > 0 ? ` · +${formatNumber(rec.deltaOdo, 0)} ${prefs.distanceUnit}` : ''}
+                  </div>
+                </div>
+                <div class="recent-fill-right">
+                  <div class="recent-fill-cost">${formatCurrency(rec.totalCost)}</div>
+                  <div class="recent-fill-eff">${eff.text}</div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      ${renderTopStationsCard(calcRecords)}
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+/**
+ * Check if any records have a station name
+ */
+function hasStationsData(calcRecords) {
+  return calcRecords.some(r => (r.station || '').trim().length > 0);
+}
+
+/**
+ * Filter records by station name and switch to Records view
+ */
+function filterByStation(stationName) {
+  filters.search = stationName;
+  recordsCurrentPage = 1;
+  const searchInput = document.getElementById('search-input');
+  const searchClear = document.getElementById('btn-search-clear');
+  if (searchInput) searchInput.value = stationName;
+  if (searchClear) searchClear.classList.toggle('visible', Boolean(stationName));
+  switchView('records');
+}
+
+/**
+ * Render Top Stations breakdown card for the Dashboard
+ */
+function renderTopStationsCard(calcRecords) {
+  const map = new Map();
+  let totalStationSpend = 0;
+
+  calcRecords.forEach(r => {
+    const name = (r.station || '').trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    const existing = map.get(key) || { name, count: 0, cost: 0, volume: 0 };
+    existing.count += 1;
+    existing.cost += r.totalCost;
+    existing.volume += r.volume;
+    map.set(key, existing);
+    totalStationSpend += r.totalCost;
+  });
+
+  if (map.size === 0) return '';
+
+  const top = Array.from(map.values())
+    .sort((a, b) => b.cost - a.cost)
+    .slice(0, 4);
+
+  return `
+    <div class="card card-top-stations">
       <div class="card-header-row">
         <h3 class="card-title">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
           </svg>
-          Recent Fill-Ups
+          Top Stations
         </h3>
-        <button type="button" class="btn-link-action" onclick="switchView('records')">
-          View All (${calcRecords.length}) →
-        </button>
+        <span class="chart-readout">${map.size} station${map.size === 1 ? '' : 's'}</span>
       </div>
-      <div class="recent-fills-list">
-        ${calcRecords.slice(-3).reverse().map(rec => {
-          const eff = formatEfficiencyValue(rec);
+      <div class="stations-breakdown-list">
+        ${top.map(st => {
+          const avgPrice = st.volume > 0 ? st.cost / st.volume : 0;
+          const pct = totalStationSpend > 0 ? Math.round((st.cost / totalStationSpend) * 100) : 0;
+          const safeName = escapeHtml(st.name);
+          const jsName = safeName.replace(/'/g, "\\'");
           return `
-            <button type="button" class="recent-fill-item" onclick="showRecordDetailsModal('${rec.id}')">
-              <div class="recent-fill-left">
-                <div class="recent-fill-date">${formatDateDisplay(rec.date)}</div>
-                <div class="recent-fill-meta">
-                  ${rec.station ? escapeHtml(rec.station) + ' · ' : ''}${formatNumber(rec.volume, 2)} ${prefs.volumeUnit}${rec.deltaOdo > 0 ? ` · +${formatNumber(rec.deltaOdo, 0)} ${prefs.distanceUnit}` : ''}
-                </div>
+            <button type="button" class="station-stat-row" onclick="filterByStation('${jsName}')" title="Filter records by ${safeName}">
+              <div class="station-stat-top">
+                <span class="station-stat-name">${safeName}</span>
+                <span class="station-stat-cost">${formatCurrency(st.cost)}</span>
               </div>
-              <div class="recent-fill-right">
-                <div class="recent-fill-cost">${formatCurrency(rec.totalCost)}</div>
-                <div class="recent-fill-eff">${eff.text}</div>
+              <div class="station-stat-bar-bg">
+                <div class="station-stat-bar-fill" style="width: ${pct}%;"></div>
+              </div>
+              <div class="station-stat-meta">
+                <span>${st.count} fill${st.count === 1 ? '' : 's'} · ${pct}%</span>
+                <span>Avg ${formatCurrency(avgPrice)}/${prefs.volumeUnit}</span>
               </div>
             </button>
           `;
@@ -326,8 +415,6 @@ function renderDashboard() {
       </div>
     </div>
   `;
-
-  container.innerHTML = html;
 }
 
 /**
@@ -831,6 +918,23 @@ function showRecordDetailsModal(recordId) {
         onClick: () => {
           closeModal();
           populateFormForEdit(rec.id);
+        }
+      },
+      {
+        text: 'Log Similar',
+        class: 'btn-secondary',
+        onClick: () => {
+          closeModal();
+          editingRecordId = null;
+          setupFormDefaults();
+          document.getElementById('field-fulltank').checked = Boolean(rec.isFullTank);
+          if (rec.station) {
+            document.getElementById('field-station').value = rec.station;
+            document.getElementById('accordion-optional-fields').classList.add('open');
+            document.getElementById('btn-toggle-accordion').classList.add('open');
+          }
+          switchView('add');
+          showToast('Pre-filled station & tank type', 'info');
         }
       },
       {

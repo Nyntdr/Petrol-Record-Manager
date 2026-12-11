@@ -83,6 +83,11 @@ function handleFormSubmit(e) {
 
   if (hasErrors) {
     showToast('Please correct form errors before saving', 'error');
+    const firstErr = document.querySelector('#fuel-form .has-error');
+    if (firstErr) {
+      firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      firstErr.focus({ preventScroll: true });
+    }
     return;
   }
 
@@ -131,6 +136,9 @@ function clearAllFilters() {
   document.getElementById('btn-search-clear').classList.remove('visible');
   document.querySelectorAll('#tank-filter-chips .chip-btn').forEach(btn => {
     btn.classList.toggle('selected', btn.getAttribute('data-tank') === 'all');
+  });
+  document.querySelectorAll('#date-preset-chips .chip-btn').forEach(btn => {
+    btn.classList.remove('selected');
   });
   renderRecords();
 }
@@ -213,14 +221,50 @@ function setupEventListeners() {
 
   startDateInput.addEventListener('change', () => {
     filters.startDate = startDateInput.value;
+    document.querySelectorAll('#date-preset-chips .chip-btn').forEach(b => b.classList.remove('selected'));
     recordsCurrentPage = 1;
     renderRecords();
   });
 
   endDateInput.addEventListener('change', () => {
     filters.endDate = endDateInput.value;
+    document.querySelectorAll('#date-preset-chips .chip-btn').forEach(b => b.classList.remove('selected'));
     recordsCurrentPage = 1;
     renderRecords();
+  });
+
+  // Quick Date Range Preset Chips
+  document.querySelectorAll('#date-preset-chips .chip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const range = btn.getAttribute('data-range');
+      const isAlreadySelected = btn.classList.contains('selected');
+
+      document.querySelectorAll('#date-preset-chips .chip-btn').forEach(b => b.classList.remove('selected'));
+      if (isAlreadySelected) {
+        filters.startDate = '';
+        filters.endDate = '';
+      } else {
+        btn.classList.add('selected');
+        const now = new Date();
+        const toIsoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const endStr = toIsoDate(now);
+        let start = new Date(now);
+        if (range === 'month') {
+          start = new Date(now.getFullYear(), now.getMonth(), 1);
+        } else if (range === '30d') {
+          start.setDate(now.getDate() - 30);
+        } else if (range === 'year') {
+          start = new Date(now.getFullYear(), 0, 1);
+        }
+        filters.startDate = toIsoDate(start);
+        filters.endDate = endStr;
+      }
+
+      startDateInput.value = filters.startDate;
+      endDateInput.value = filters.endDate;
+      recordsCurrentPage = 1;
+      renderRecords();
+    });
   });
 
   document.getElementById('btn-clear-all-filters').addEventListener('click', clearAllFilters);
