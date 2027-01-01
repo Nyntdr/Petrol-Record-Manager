@@ -1,19 +1,21 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronDown } from 'lucide-vue-next'
+import { Check, ChevronDown, Droplet, Fuel, Gauge, Sparkles } from 'lucide-vue-next'
 import { useFuelStore } from '../stores/fuel.js'
 import { useSettingsStore } from '../stores/settings.js'
 import { useUiStore } from '../stores/ui.js'
 import {
   distanceToCanonical,
   distanceToDisplay,
+  formatCurrency,
   formatNumber,
   getLocalDatetimeString,
   pricePerVolumeToDisplay,
   volumeToCanonical,
   volumeToDisplay
 } from '../services/units.js'
+import { FILLUP_LIMITS, validateFillupInput } from '../services/validation.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -63,6 +65,12 @@ const referenceNeighbor = computed(() => {
   return { prev: list[list.length - 1], next: null }
 })
 
+const lastRecordedUnitPrice = computed(() => {
+  const prev = referenceNeighbor.value.prev
+  if (!prev || !(prev.volume > 0) || !(prev.totalCost > 0)) return null
+  return pricePerVolumeToDisplay(prev.totalCost / prev.volume, volUnit.value)
+})
+
 const tripDeltaDisplay = computed(() => {
   const prev = referenceNeighbor.value.prev
   const odoNum = parseFloat(odometer.value)
@@ -71,6 +79,18 @@ const tripDeltaDisplay = computed(() => {
   const diff = odoNum - prevDisp
   if (diff <= 0) return null
   return diff
+})
+
+const liveSummary = computed(() => {
+  const c = parseFloat(totalCost.value)
+  const v = parseFloat(volume.value)
+  const p = parseFloat(unitPrice.value)
+  return {
+    cost: Number.isFinite(c) && c > 0 ? formatCurrency(c, curr.value) : '—',
+    vol: Number.isFinite(v) && v > 0 ? `${v.toFixed(2)} ${volUnit.value}` : '—',
+    price: Number.isFinite(p) && p > 0 ? `${curr.value}${p.toFixed(2)}` : '—',
+    trip: tripDeltaDisplay.value !== null ? `+${formatNumber(tripDeltaDisplay.value, 0)} ${distUnit.value}` : '—'
+  }
 })
 
 function loadFormState() {
@@ -161,47 +181,57 @@ function onUnitPriceInput() {
   }
 }
 
+function applyLastUnitPrice() {
+  if (!lastRecordedUnitPrice.value) return
+  unitPrice.value = lastRecordedUnitPrice.value.toFixed(2)
+  onUnitPriceInput()
+}
+
 function validate() {
-  const nextErrors = {}
-  const odoDisp = parseFloat(odometer.value)
-  const volDisp = parseFloat(volume.value)
-  const costVal = parseFloat(totalCost.value)
-
-  if (!date.value) {
-    nextErrors.date = 'Select the date and time of this fill-up.'
+  const result = validateFillupInput({
+    date: date.value,
+    totalCost: totalCost.value,
+    volume: volume.value,
+    unitPrice: unitPrice.value,
+    odometer: odometer.value,
+    station: station.value,
+    fuelType: fuelType.value,
+    notes: notes.value,
+    distUnit: distUnit.value,
+    volUnit: volUnit.value,
+    isEditing: isEditing.value,
+    prevRecord: referenceNeighbor.value.prev,
+    nextRecord: referenceNeighbor.value.next,
+    allRecordsSorted: sortedRecords.value
+  })
+  errors.value = result.errors
+  if (result.errors.station || result.errors.fuelType || result.errors.notes) {
+    showOptional.value = true
   }
+  return result.valid
+}
 
-  if (!Number.isFinite(odoDisp) || odoDisp < 0) {
-    nextErrors.odometer = 'Enter a valid non-negative odometer reading.'
-  } else if (!isEditing.value && referenceNeighbor.value.prev) {
-    // When logging a new historical entry (older date than latest), allow it cleanly.
-    const latest = referenceNeighbor.value.prev
-    const latestTime = new Date(latest.date).getTime()
-    const inputTime = new Date(date.value).getTime()
-    const isEarlierEntry = Number.isFinite(latestTime) && Number.isFinite(inputTime) && inputTime < latestTime
-    const prevDisp = distanceToDisplay(latest.odometer, distUnit.value)
-    if (!isEarlierEntry && odoDisp <= prevDisp) {
-      nextErrors.odometer = `Should be higher than ${formatNumber(prevDisp, 1)} ${distUnit.value} (or set an earlier date).`
-    }
-  } else if (isEditing.value) {
-    const { prev, next } = referenceNeighbor.value
-    if (prev && odoDisp < distanceToDisplay(prev.odometer, distUnit.value)) {
-      nextErrors.odometer = `Must be at least ${formatNumber(distanceToDisplay(prev.odometer, distUnit.value), 1)} ${distUnit.value} (previous entry).`
-    } else if (next && odoDisp > distanceToDisplay(next.odometer, distUnit.value)) {
-      nextErrors.odometer = `Must be at most ${formatNumber(distanceToDisplay(next.odometer, distUnit.value), 1)} ${distUnit.value} (next entry).`
-    }
-  }
-
-  if (!Number.isFinite(volDisp) || volDisp <= 0) {
-    nextErrors.volume = 'Fuel volume must be greater than zero.'
-  }
-
-  if (!Number.isFinite(costVal) || costVal <= 0) {
-    nextErrors.totalCost = 'Total amount paid must be greater than zero.'
-  }
-
-  errors.value = nextErrors
-  return Object.keys(nextErrors).length === 0
+function validateFieldOnBlur(field) {
+  const result = validateFillupInput({
+    date: date.value,
+    totalCost: totalCost.value,
+    volume: volume.value,
+    unitPrice: unitPrice.value,
+    odometer: odometer.value,
+    station: station.value,
+    fuelType: fuelType.value,
+    notes: notes.value,
+    distUnit: distUnit.value,
+    volUnit: volUnit.value,
+    isEditing: isEditing.value,
+    prevRecord: referenceNeighbor.value.prev,
+    nextRecord: referenceNeighbor.value.next,
+    allRecordsSorted: sortedRecords.value
+  })
+  const next = { ...errors.value }
+  if (result.errors[field]) next[field] = result.errors[field]
+  else delete next[field]
+  errors.value = next
 }
 
 async function onSubmit() {
@@ -255,16 +285,50 @@ function onCancel() {
         <div class="page-eyebrow">{{ isEditing ? 'Editing entry' : 'Quick log' }}</div>
         <h1 class="page-title">{{ isEditing ? 'Edit Fill-up' : 'Add Fill-up' }}</h1>
         <p class="page-subtitle">
-          {{ isEditing ? 'Changes recalculate linked mileage automatically.' : 'Enter the essentials — optional details can stay collapsed.' }}
+          {{ isEditing ? 'Updates recalculate linked mileage automatically.' : 'Enter the essentials — optional details stay out of the way.' }}
         </p>
       </div>
     </header>
 
+    <!-- Live Pump Receipt Strip (instant visual feedback — Jakob's Law) -->
+    <div class="receipt-strip" aria-live="polite">
+      <div class="receipt-cell">
+        <span class="receipt-lbl">Total</span>
+        <span class="receipt-val is-primary tabular">{{ liveSummary.cost }}</span>
+      </div>
+      <div class="receipt-cell">
+        <span class="receipt-lbl">Volume</span>
+        <span class="receipt-val tabular">{{ liveSummary.vol }}</span>
+      </div>
+      <div class="receipt-cell">
+        <span class="receipt-lbl">Price / {{ volUnit }}</span>
+        <span class="receipt-val tabular">{{ liveSummary.price }}</span>
+      </div>
+      <div class="receipt-cell">
+        <span class="receipt-lbl">Trip</span>
+        <span class="receipt-val is-cyan tabular">{{ liveSummary.trip }}</span>
+      </div>
+    </div>
+
     <form class="fillup-form" novalidate @submit.prevent="onSubmit">
-      <!-- Essential Entry Grid -->
-      <div class="panel form-card">
+      <!-- Group 1: Pump Numbers (Miller's Law: 3 core inputs + price helper) -->
+      <section class="panel group-card">
+        <div class="group-head">
+          <span class="group-step">1</span>
+          <h2 class="section-title">Pump numbers</h2>
+          <button
+            v-if="lastRecordedUnitPrice"
+            type="button"
+            class="chip quick-price-chip"
+            @click="applyLastUnitPrice"
+          >
+            <Sparkles :size="12" />
+            <span>Use last {{ curr }}{{ lastRecordedUnitPrice.toFixed(2) }}/{{ volUnit }}</span>
+          </button>
+        </div>
+
         <div class="form-grid">
-          <div class="field">
+          <div class="field field-hero">
             <label class="field-label" for="field-totalCost">Total amount paid *</label>
             <div class="input-wrap">
               <span class="input-prefix">{{ curr }}</span>
@@ -272,13 +336,14 @@ function onCancel() {
                 id="field-totalCost"
                 v-model="totalCost"
                 type="number"
-                step="any"
-                min="0"
+                step="0.01"
+                min="0.01"
                 inputmode="decimal"
                 placeholder="0.00"
-                class="input input-lg has-prefix"
+                class="input input-lg input-amount has-prefix"
                 :class="{ 'is-error': errors.totalCost }"
                 @input="onCostInput"
+                @blur="validateFieldOnBlur('totalCost')"
               />
             </div>
             <p v-if="errors.totalCost" class="field-error">{{ errors.totalCost }}</p>
@@ -291,13 +356,14 @@ function onCancel() {
                 id="field-volume"
                 v-model="volume"
                 type="number"
-                step="any"
-                min="0"
+                step="0.001"
+                min="0.001"
                 inputmode="decimal"
                 placeholder="0.00"
                 class="input input-lg has-suffix"
                 :class="{ 'is-error': errors.volume }"
                 @input="onVolumeInput"
+                @blur="validateFieldOnBlur('volume')"
               />
               <span class="input-suffix">{{ volUnit }}</span>
             </div>
@@ -305,7 +371,31 @@ function onCancel() {
           </div>
 
           <div class="field">
-            <label class="field-label" for="field-odometer">Odometer *</label>
+            <label class="field-label" for="field-unitPrice">
+              Unit price <span class="label-muted">(auto or edit)</span>
+            </label>
+            <div class="input-wrap">
+              <span class="input-prefix">{{ curr }}</span>
+              <input
+                id="field-unitPrice"
+                v-model="unitPrice"
+                type="number"
+                step="0.001"
+                min="0.001"
+                inputmode="decimal"
+                placeholder="Auto"
+                class="input input-lg has-prefix has-suffix tabular"
+                :class="{ 'is-error': errors.unitPrice }"
+                @input="clearError('unitPrice'); onUnitPriceInput()"
+                @blur="validateFieldOnBlur('unitPrice')"
+              />
+              <span class="input-suffix">/{{ volUnit }}</span>
+            </div>
+            <p v-if="errors.unitPrice" class="field-error">{{ errors.unitPrice }}</p>
+          </div>
+
+          <div class="field field-span">
+            <label class="field-label" for="field-odometer">Odometer reading *</label>
             <div class="input-wrap">
               <input
                 id="field-odometer"
@@ -318,6 +408,7 @@ function onCancel() {
                 class="input input-lg has-suffix"
                 :class="{ 'is-error': errors.odometer }"
                 @input="clearError('odometer')"
+                @blur="validateFieldOnBlur('odometer')"
               />
               <span class="input-suffix">{{ distUnit }}</span>
             </div>
@@ -326,156 +417,174 @@ function onCancel() {
               <template v-if="referenceNeighbor.prev">
                 <span>{{ isEditing ? 'Previous' : 'Last' }}: {{ settings.fmtDist(referenceNeighbor.prev.odometer, 1) }} {{ distUnit }}</span>
                 <span v-if="tripDeltaDisplay !== null" class="badge badge-emerald">
-                  +{{ formatNumber(tripDeltaDisplay, 0) }} {{ distUnit }}
+                  +{{ formatNumber(tripDeltaDisplay, 0) }} {{ distUnit }} trip
                 </span>
               </template>
               <span v-else>First odometer reading sets your starting point</span>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="field">
-            <label class="field-label" for="field-date">Date & time *</label>
-            <input
-              id="field-date"
-              v-model="date"
-              type="datetime-local"
-              class="input"
-              :class="{ 'is-error': errors.date }"
-              @input="clearError('date')"
-            />
-            <p v-if="errors.date" class="field-error">{{ errors.date }}</p>
-          </div>
+      <!-- Group 2: Tank & Date (Tactile selection cards — Fitts's & Jakob's Law) -->
+      <section class="panel group-card">
+        <div class="group-head">
+          <span class="group-step">2</span>
+          <h2 class="section-title">Tank &amp; date</h2>
         </div>
 
-        <!-- Bidirectional Unit Price & Tank Status -->
-        <div class="helper-row">
-          <div class="field unit-price-field">
-            <label class="field-label" for="field-unitPrice">
-              Price per {{ volUnit }} <span class="label-muted">(auto or edit)</span>
-            </label>
-            <div class="input-wrap">
-              <span class="input-prefix">{{ curr }}</span>
-              <input
-                id="field-unitPrice"
-                v-model="unitPrice"
-                type="number"
-                step="any"
-                min="0"
-                inputmode="decimal"
-                placeholder="Auto"
-                class="input has-prefix has-suffix tabular"
-                @input="onUnitPriceInput"
-              />
-              <span class="input-suffix">/{{ volUnit }}</span>
-            </div>
-          </div>
-
-          <div class="field">
-            <span class="field-label">Tank fill type</span>
-            <div class="segmented segmented-full" role="group" aria-label="Tank fill type">
-              <button
-                type="button"
-                class="segmented-btn"
-                :class="{ 'is-active': isFullTank }"
-                @click="isFullTank = true"
-              >
-                Full tank
-              </button>
-              <button
-                type="button"
-                class="segmented-btn"
-                :class="{ 'is-active': !isFullTank }"
-                @click="isFullTank = false"
-              >
-                Partial fill
-              </button>
-            </div>
-            <p class="field-hint">
-              {{ isFullTank ? 'Completes a full-to-full mileage measurement.' : 'Volume is carried forward to the next full tank.' }}
-            </p>
-          </div>
-        </div>
-
-        <!-- Collapsible Optional Details -->
-        <div class="optional-section">
+        <div class="tank-cards" role="radiogroup" aria-label="Tank fill type">
           <button
             type="button"
-            class="optional-toggle"
-            :aria-expanded="String(showOptional)"
-            @click="showOptional = !showOptional"
+            class="tank-card"
+            :class="{ 'is-active': isFullTank }"
+            role="radio"
+            :aria-checked="String(isFullTank)"
+            @click="isFullTank = true"
           >
-            <span>Optional details (station, fuel type, notes)</span>
-            <ChevronDown :size="16" class="chevron" :class="{ 'is-open': showOptional }" />
+            <span class="tank-card-icon is-full"><Fuel :size="18" /></span>
+            <div class="tank-card-copy">
+              <strong>Full tank</strong>
+              <span>Completes mileage measurement</span>
+            </div>
+            <span class="tank-check" aria-hidden="true"><Check v-if="isFullTank" :size="14" /></span>
           </button>
 
-          <div v-if="showOptional" class="optional-fields">
-            <div class="field">
-              <label class="field-label" for="field-station">Fuel station</label>
-              <input
-                id="field-station"
-                v-model="station"
-                type="text"
-                class="input"
-                placeholder="e.g. Shell Central, BP Highway"
-              />
-              <div v-if="fuel.recentStations.length > 0" class="chip-group">
-                <button
-                  v-for="name in fuel.recentStations"
-                  :key="name"
-                  type="button"
-                  class="chip"
-                  :class="{ 'is-active': station.toLowerCase() === name.toLowerCase() }"
-                  @click="station = name"
-                >
-                  {{ name }}
-                </button>
-              </div>
+          <button
+            type="button"
+            class="tank-card is-partial-card"
+            :class="{ 'is-active': !isFullTank }"
+            role="radio"
+            :aria-checked="String(!isFullTank)"
+            @click="isFullTank = false"
+          >
+            <span class="tank-card-icon is-partial"><Droplet :size="18" /></span>
+            <div class="tank-card-copy">
+              <strong>Partial fill</strong>
+              <span>Carried forward to next full</span>
             </div>
+            <span class="tank-check" aria-hidden="true"><Check v-if="!isFullTank" :size="14" /></span>
+          </button>
+        </div>
 
-            <div class="field">
-              <label class="field-label" for="field-fuelType">Fuel type</label>
-              <input
-                id="field-fuelType"
-                v-model="fuelType"
-                type="text"
-                class="input"
-                placeholder="e.g. Petrol, Premium, Diesel"
-              />
-              <div class="chip-group">
-                <button
-                  v-for="ft in fuel.recentFuelTypes"
-                  :key="ft"
-                  type="button"
-                  class="chip"
-                  :class="{ 'is-active': fuelType.toLowerCase() === ft.toLowerCase() }"
-                  @click="fuelType = ft"
-                >
-                  {{ ft }}
-                </button>
-              </div>
+        <div class="field">
+          <label class="field-label" for="field-date">Date &amp; time *</label>
+          <input
+            id="field-date"
+            v-model="date"
+            type="datetime-local"
+            class="input"
+            :class="{ 'is-error': errors.date }"
+            @input="clearError('date')"
+            @blur="validateFieldOnBlur('date')"
+          />
+          <p v-if="errors.date" class="field-error">{{ errors.date }}</p>
+        </div>
+      </section>
+
+      <!-- Group 3: Optional Details (Hick's Law: progressive disclosure) -->
+      <section class="panel group-card">
+        <button
+          type="button"
+          class="optional-toggle"
+          :aria-expanded="String(showOptional)"
+          @click="showOptional = !showOptional"
+        >
+          <span class="optional-toggle-left">
+            <span class="group-step is-muted">3</span>
+            <span class="section-title">Optional details</span>
+            <span class="optional-summary">Station, fuel type, notes</span>
+          </span>
+          <ChevronDown :size="17" class="chevron" :class="{ 'is-open': showOptional }" />
+        </button>
+
+        <div v-if="showOptional" class="optional-fields">
+          <div class="field">
+            <label class="field-label" for="field-station">Fuel station</label>
+            <input
+              id="field-station"
+              v-model="station"
+              type="text"
+              class="input"
+              :class="{ 'is-error': errors.station }"
+              :maxlength="FILLUP_LIMITS.maxStationLength + 1"
+              placeholder="e.g. Shell Central, BP Highway"
+              @input="clearError('station')"
+              @blur="validateFieldOnBlur('station')"
+            />
+            <p v-if="errors.station" class="field-error">{{ errors.station }}</p>
+            <div v-if="fuel.recentStations.length > 0" class="chip-group">
+              <button
+                v-for="name in fuel.recentStations"
+                :key="name"
+                type="button"
+                class="chip"
+                :class="{ 'is-active': station.toLowerCase() === name.toLowerCase() }"
+                @click="station = name"
+              >
+                {{ name }}
+              </button>
             </div>
+          </div>
 
-            <div class="field">
-              <label class="field-label" for="field-notes">Notes</label>
-              <textarea
-                id="field-notes"
-                v-model="notes"
-                class="input input-textarea"
-                rows="2"
-                placeholder="Trip notes, traffic, A/C usage, tire pressure…"
-              />
+          <div class="field">
+            <label class="field-label" for="field-fuelType">Fuel type</label>
+            <input
+              id="field-fuelType"
+              v-model="fuelType"
+              type="text"
+              class="input"
+              :class="{ 'is-error': errors.fuelType }"
+              :maxlength="FILLUP_LIMITS.maxFuelTypeLength + 1"
+              placeholder="e.g. Petrol, Premium, Diesel"
+              @input="clearError('fuelType')"
+              @blur="validateFieldOnBlur('fuelType')"
+            />
+            <p v-if="errors.fuelType" class="field-error">{{ errors.fuelType }}</p>
+            <div class="chip-group">
+              <button
+                v-for="ft in fuel.recentFuelTypes"
+                :key="ft"
+                type="button"
+                class="chip"
+                :class="{ 'is-active': fuelType.toLowerCase() === ft.toLowerCase() }"
+                @click="fuelType = ft"
+              >
+                {{ ft }}
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="field-notes">Notes</label>
+            <textarea
+              id="field-notes"
+              v-model="notes"
+              class="input input-textarea"
+              :class="{ 'is-error': errors.notes }"
+              rows="2"
+              placeholder="Trip notes, traffic, A/C usage, tire pressure…"
+              @input="clearError('notes')"
+              @blur="validateFieldOnBlur('notes')"
+            />
+            <div class="field-hint notes-meta">
+              <span v-if="errors.notes" class="field-error">{{ errors.notes }}</span>
+              <span v-else>Optional</span>
+              <span class="tabular">{{ notes.length }}/{{ FILLUP_LIMITS.maxNotesLength }}</span>
             </div>
           </div>
         </div>
+      </section>
 
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-lg submit-btn" :disabled="saving">
-            {{ saving ? 'Saving…' : isEditing ? 'Update fill-up' : 'Save fill-up' }}
-          </button>
-          <button v-if="isEditing" type="button" class="btn btn-secondary btn-lg" @click="onCancel">
-            Cancel
-          </button>
-        </div>
+      <!-- Action Bar (sticky on mobile for thumb access — Fitts's Law) -->
+      <div class="form-actions">
+        <button v-if="isEditing" type="button" class="btn btn-secondary btn-lg" @click="onCancel">
+          Cancel
+        </button>
+        <button type="submit" class="btn btn-primary btn-lg submit-btn" :disabled="saving">
+          <Gauge :size="18" />
+          <span>{{ saving ? 'Saving…' : isEditing ? 'Update fill-up' : 'Save fill-up' }}</span>
+        </button>
       </div>
     </form>
   </section>
@@ -484,12 +593,109 @@ function onCancel() {
 <style scoped>
 .add-view {
   max-width: 720px;
-}
-
-.form-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
+}
+
+.add-view .page-header {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* Live Pump Receipt Strip */
+.receipt-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.receipt-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.receipt-lbl {
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.receipt-val {
+  font-size: var(--text-sm);
+  font-weight: 750;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.receipt-val.is-primary {
+  color: var(--primary-bright);
+}
+
+.receipt-val.is-cyan {
+  color: var(--accent);
+}
+
+.fillup-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.group-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.group-step {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  background-color: var(--primary-soft);
+  color: var(--primary-bright);
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.group-step.is-muted {
+  background-color: var(--surface-elevated);
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+.quick-price-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  font-size: 0.72rem;
+  color: var(--primary-bright);
+  border-color: var(--border);
+  background-color: var(--primary-soft);
 }
 
 .form-grid {
@@ -501,24 +707,16 @@ function onCancel() {
 @media (min-width: 560px) {
   .form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-5);
+  }
+  .field-hero,
+  .field-span {
+    grid-column: 1 / -1;
   }
 }
 
-.helper-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-4);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border-subtle);
-}
-
-@media (min-width: 560px) {
-  .helper-row {
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-5);
-    align-items: start;
-  }
+.input-amount {
+  height: 60px;
+  font-size: 1.55rem;
 }
 
 .label-muted {
@@ -526,31 +724,137 @@ function onCancel() {
   color: var(--text-muted);
 }
 
-.optional-section {
-  border-top: 1px solid var(--border-subtle);
-  padding-top: var(--space-4);
+/* Tactile Tank Cards */
+.tank-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
 }
 
+@media (min-width: 520px) {
+  .tank-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tank-card {
+  width: 100%;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+
+.tank-card:hover {
+  border-color: var(--text-muted);
+}
+
+.tank-card.is-active {
+  background-color: var(--primary-soft);
+  border-color: var(--border);
+}
+
+.tank-card.is-partial-card.is-active {
+  background-color: var(--warning-soft);
+  border-color: var(--border);
+}
+
+.tank-card-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tank-card-icon.is-full {
+  background-color: var(--primary-soft);
+  color: var(--primary-bright);
+}
+
+.tank-card-icon.is-partial {
+  background-color: var(--warning-soft);
+  color: var(--warning);
+}
+
+.tank-card-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tank-card-copy strong {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tank-card-copy span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.tank-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-bright);
+  flex-shrink: 0;
+}
+
+.tank-card.is-active .tank-check {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: #052017;
+}
+
+.tank-card.is-partial-card.is-active .tank-check {
+  border-color: var(--warning);
+  background-color: var(--warning);
+  color: #1F1300;
+}
+
+/* Optional Accordion */
 .optional-toggle {
   width: 100%;
   background: none;
   border: 0;
-  padding: var(--space-1) 0;
+  padding: 2px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text-secondary);
+  gap: var(--space-3);
   cursor: pointer;
 }
 
-.optional-toggle:hover {
-  color: var(--text);
+.optional-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.optional-summary {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
 .chevron {
+  color: var(--text-secondary);
   transition: transform var(--dur-base) var(--ease-out);
+  flex-shrink: 0;
 }
 
 .chevron.is-open {
@@ -561,18 +865,37 @@ function onCancel() {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
 }
 
+.notes-meta {
+  justify-content: space-between;
+}
+
+/* Action Bar */
 .form-actions {
   display: flex;
   gap: var(--space-3);
   padding-top: var(--space-2);
-  flex-wrap: wrap;
 }
 
 .submit-btn {
   flex: 1;
-  min-width: 180px;
+}
+
+@media (max-width: 839px) {
+  .form-actions {
+    position: sticky;
+    bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + var(--space-2));
+    padding: var(--space-2);
+    background-color: var(--surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    z-index: 20;
+  }
 }
 </style>

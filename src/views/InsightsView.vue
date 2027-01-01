@@ -61,9 +61,11 @@ function fmtEff(kmL) {
 
 const priceDeltaText = computed(() => {
   if (priceStats.value.delta === null) return null
-  const deltaDisp = pricePerVolumeToDisplay(priceStats.value.delta, volUnit.value)
-  const sign = deltaDisp >= 0 ? '+' : ''
-  return `${sign}${settings.prefs.currencySymbol}${deltaDisp.toFixed(2)}/${volUnit.value} vs prev fill`
+  const raw = pricePerVolumeToDisplay(priceStats.value.delta, volUnit.value)
+  const deltaDisp = Math.abs(raw) < 0.005 ? 0 : raw
+  if (deltaDisp === 0) return `No change vs prev fill`
+  const sign = deltaDisp > 0 ? '+' : '-'
+  return `${sign}${settings.prefs.currencySymbol}${Math.abs(deltaDisp).toFixed(2)}/${volUnit.value} vs prev fill`
 })
 </script>
 
@@ -290,7 +292,7 @@ const priceDeltaText = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding-bottom: var(--space-8);
+  padding-bottom: var(--space-6);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -302,30 +304,42 @@ const priceDeltaText = computed(() => {
 .metric-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-6);
+  gap: var(--space-3);
 }
 
 @media (min-width: 680px) {
   .metric-row {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
   }
 }
 
+.metric-row > div {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-sm);
+}
+
 .secondary-metrics {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border-subtle);
+  padding-top: 0;
+  border-top: 0;
 }
 
 .metric-row dt {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--text-muted);
   margin-bottom: 4px;
 }
 
 .metric-row dd {
   font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 750;
+  letter-spacing: -0.025em;
   color: var(--text);
 }
 
@@ -361,7 +375,11 @@ const priceDeltaText = computed(() => {
 }
 
 .station-table-wrap {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   overflow-x: auto;
+  box-shadow: var(--shadow-sm);
 }
 
 .station-table {
@@ -372,12 +390,13 @@ const priceDeltaText = computed(() => {
 
 .station-table th {
   text-align: left;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
-  padding: var(--space-2) var(--space-2) var(--space-3);
+  background-color: var(--surface-elevated);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
@@ -388,9 +407,13 @@ const priceDeltaText = computed(() => {
 }
 
 .station-table td {
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
+}
+
+.station-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .st-name {

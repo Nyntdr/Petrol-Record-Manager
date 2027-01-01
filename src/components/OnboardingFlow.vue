@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, ChevronDown, Fuel, Gauge, ShieldCheck } from 'lucide-vue-next'
 import { useSettingsStore } from '../stores/settings.js'
 import { useUiStore } from '../stores/ui.js'
+import { validateVehicleInput } from '../services/validation.js'
 
 const router = useRouter()
 const settings = useSettingsStore()
@@ -19,6 +20,7 @@ const makeModel = ref(settings.vehicle.makeModel || '')
 const vehicleType = ref(settings.vehicle.type || '')
 const selectedCurrency = ref(settings.prefs.currencySymbol)
 const selectedSystem = ref(settings.isMetric ? 'metric' : 'imperial')
+const vehicleErrors = ref({})
 
 const isLastStep = computed(() => step.value === totalSteps - 1)
 const currencyOptions = ['$', '€', '₹', 'Rs', '£']
@@ -51,6 +53,13 @@ async function applyOptionalSetup() {
 
 async function finish(skipped = false) {
   if (!skipped && showVehicleSetup.value) {
+    const res = validateVehicleInput({
+      nickname: nickname.value,
+      makeModel: makeModel.value,
+      type: vehicleType.value
+    })
+    vehicleErrors.value = res.errors
+    if (!res.valid) return
     await applyOptionalSetup()
   }
   await settings.completeOnboarding(skipped)
@@ -284,17 +293,44 @@ onUnmounted(() => {
               <div class="setup-row">
                 <div class="field">
                   <label class="field-label" for="ob-nickname">Vehicle nickname</label>
-                  <input id="ob-nickname" v-model="nickname" type="text" class="input" placeholder="e.g. Daily Commuter" />
+                  <input
+                    id="ob-nickname"
+                    v-model="nickname"
+                    type="text"
+                    class="input"
+                    :class="{ 'is-error': vehicleErrors.nickname }"
+                    placeholder="e.g. Daily Commuter"
+                    @input="delete vehicleErrors.nickname"
+                  />
+                  <p v-if="vehicleErrors.nickname" class="field-error">{{ vehicleErrors.nickname }}</p>
                 </div>
                 <div class="field">
                   <label class="field-label" for="ob-make">Make / model</label>
-                  <input id="ob-make" v-model="makeModel" type="text" class="input" placeholder="e.g. Honda Civic" />
+                  <input
+                    id="ob-make"
+                    v-model="makeModel"
+                    type="text"
+                    class="input"
+                    :class="{ 'is-error': vehicleErrors.makeModel }"
+                    placeholder="e.g. Honda Civic"
+                    @input="delete vehicleErrors.makeModel"
+                  />
+                  <p v-if="vehicleErrors.makeModel" class="field-error">{{ vehicleErrors.makeModel }}</p>
                 </div>
               </div>
 
               <div class="field">
                 <label class="field-label" for="ob-type">Vehicle type</label>
-                <input id="ob-type" v-model="vehicleType" type="text" class="input" placeholder="e.g. Hatchback, Motorcycle, SUV" />
+                <input
+                  id="ob-type"
+                  v-model="vehicleType"
+                  type="text"
+                  class="input"
+                  :class="{ 'is-error': vehicleErrors.type }"
+                  placeholder="e.g. Hatchback, Motorcycle, SUV"
+                  @input="delete vehicleErrors.type"
+                />
+                <p v-if="vehicleErrors.type" class="field-error">{{ vehicleErrors.type }}</p>
               </div>
             </div>
           </div>
@@ -338,15 +374,15 @@ onUnmounted(() => {
 
 .onboarding-card {
   width: 100%;
-  max-width: 540px;
+  max-width: 560px;
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   padding: var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-modal);
   margin: auto;
 }
 

@@ -16,6 +16,7 @@ import { useUiStore } from '../stores/ui.js'
 import { usePwa } from '../composables/usePwa.js'
 import { exportCsvBackup, exportJsonBackup, parseImportJson } from '../services/backup.js'
 import { formatDateDisplay } from '../services/units.js'
+import { validateCurrencySymbol, validateVehicleInput } from '../services/validation.js'
 
 const router = useRouter()
 const fuel = useFuelStore()
@@ -25,12 +26,14 @@ const { promptInstall, applyUpdate } = usePwa()
 
 const currencyPresets = ['$', '€', '₹', 'Rs', '£']
 const customCurrency = ref(currencyPresets.includes(settings.prefs.currencySymbol) ? '' : settings.prefs.currencySymbol)
+const currencyError = ref('')
 const fileInputRef = ref(null)
 
 // Optional single-vehicle profile draft
 const vNickname = ref(settings.vehicle.nickname || '')
 const vMakeModel = ref(settings.vehicle.makeModel || '')
 const vType = ref(settings.vehicle.type || '')
+const vehicleErrors = ref({})
 
 watch(
   () => settings.vehicle,
@@ -106,8 +109,13 @@ async function selectCurrency(symbol) {
 }
 
 async function applyCustomCurrency() {
+  const err = validateCurrencySymbol(customCurrency.value)
+  if (err) {
+    currencyError.value = err
+    return
+  }
+  currencyError.value = ''
   const val = customCurrency.value.trim()
-  if (!val) return
   await settings.updatePrefs({ currencySymbol: val })
   ui.showToast(`Currency set to ${val}.`, 'success')
 }
@@ -128,6 +136,13 @@ async function setTheme(theme) {
 }
 
 async function onSaveVehicle() {
+  const res = validateVehicleInput({
+    nickname: vNickname.value,
+    makeModel: vMakeModel.value,
+    type: vType.value
+  })
+  vehicleErrors.value = res.errors
+  if (!res.valid) return
   await settings.saveVehicle({
     nickname: vNickname.value,
     makeModel: vMakeModel.value,
@@ -137,6 +152,7 @@ async function onSaveVehicle() {
 }
 
 async function onClearVehicle() {
+  vehicleErrors.value = {}
   await settings.clearVehicle()
   ui.showToast('Vehicle details cleared.', 'info')
 }
@@ -302,12 +318,15 @@ function onFactoryReset() {
                 v-model="customCurrency"
                 type="text"
                 class="input"
-                maxlength="8"
+                :class="{ 'is-error': currencyError }"
+                maxlength="10"
                 placeholder="Custom symbol (e.g. A$, CHF, NPR)"
+                @input="currencyError = ''"
                 @keydown.enter.prevent="applyCustomCurrency"
               />
               <button type="button" class="btn btn-secondary" @click="applyCustomCurrency">Set</button>
             </div>
+            <p v-if="currencyError" class="field-error">{{ currencyError }}</p>
           </div>
 
           <div class="field">
@@ -369,7 +388,7 @@ function onFactoryReset() {
         </div>
 
         <!-- Optional Single Vehicle Profile -->
-        <form class="panel settings-card" @submit.prevent="onSaveVehicle">
+        <form class="panel settings-card" novalidate @submit.prevent="onSaveVehicle">
           <div class="heading-row">
             <h2 class="card-heading">Vehicle details (optional)</h2>
             <span class="section-meta">Single vehicle</span>
@@ -377,17 +396,44 @@ function onFactoryReset() {
 
           <div class="field">
             <label class="field-label" for="veh-nickname">Vehicle nickname</label>
-            <input id="veh-nickname" v-model="vNickname" type="text" class="input" placeholder="e.g. Daily Commuter" />
+            <input
+              id="veh-nickname"
+              v-model="vNickname"
+              type="text"
+              class="input"
+              :class="{ 'is-error': vehicleErrors.nickname }"
+              placeholder="e.g. Daily Commuter"
+              @input="delete vehicleErrors.nickname"
+            />
+            <p v-if="vehicleErrors.nickname" class="field-error">{{ vehicleErrors.nickname }}</p>
           </div>
 
           <div class="field-pair">
             <div class="field">
               <label class="field-label" for="veh-make">Make / model</label>
-              <input id="veh-make" v-model="vMakeModel" type="text" class="input" placeholder="e.g. Toyota Corolla" />
+              <input
+                id="veh-make"
+                v-model="vMakeModel"
+                type="text"
+                class="input"
+                :class="{ 'is-error': vehicleErrors.makeModel }"
+                placeholder="e.g. Toyota Corolla"
+                @input="delete vehicleErrors.makeModel"
+              />
+              <p v-if="vehicleErrors.makeModel" class="field-error">{{ vehicleErrors.makeModel }}</p>
             </div>
             <div class="field">
               <label class="field-label" for="veh-type">Vehicle type</label>
-              <input id="veh-type" v-model="vType" type="text" class="input" placeholder="e.g. Sedan, Bike, SUV" />
+              <input
+                id="veh-type"
+                v-model="vType"
+                type="text"
+                class="input"
+                :class="{ 'is-error': vehicleErrors.type }"
+                placeholder="e.g. Sedan, Bike, SUV"
+                @input="delete vehicleErrors.type"
+              />
+              <p v-if="vehicleErrors.type" class="field-error">{{ vehicleErrors.type }}</p>
             </div>
           </div>
 
@@ -538,10 +584,11 @@ function onFactoryReset() {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   background-color: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   flex-wrap: wrap;
 }
 
@@ -590,7 +637,7 @@ function onFactoryReset() {
 }
 
 .settings-card.is-danger {
-  border-color: var(--danger-border);
+  border-color: var(--border);
 }
 
 .heading-row {

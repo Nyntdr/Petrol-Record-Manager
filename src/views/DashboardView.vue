@@ -1,7 +1,18 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowRight, Plus, TrendingDown, TrendingUp } from 'lucide-vue-next'
+import {
+  ArrowRight,
+  ChevronRight,
+  Droplet,
+  Fuel,
+  Gauge,
+  Plus,
+  Route,
+  TrendingDown,
+  TrendingUp,
+  Wallet
+} from 'lucide-vue-next'
 import { useFuelStore } from '../stores/fuel.js'
 import { useSettingsStore } from '../stores/settings.js'
 import { useUiStore } from '../stores/ui.js'
@@ -57,6 +68,15 @@ const displayAvgEfficiency = computed(() => {
   return formatted ? `${formatted}` : '—'
 })
 
+const vehicleLabel = computed(() => {
+  const v = settings.vehicle
+  if (v.nickname.trim()) return v.nickname.trim()
+  if (v.makeModel.trim()) return v.makeModel.trim()
+  return 'Fuel logbook'
+})
+
+const costUnitLabel = computed(() => (settings.prefs.distanceUnit === 'miles' ? 'mi' : 'km'))
+
 async function onLoadDemo() {
   await fuel.loadDemoData()
   ui.showToast('Loaded 4 sample fill-ups.', 'success')
@@ -73,7 +93,7 @@ function openStation(name) {
   <section class="dashboard-view">
     <header class="page-header">
       <div>
-        <div class="page-eyebrow">Fuel logbook</div>
+        <div class="page-eyebrow">{{ vehicleLabel }}</div>
         <h1 class="page-title">Dashboard</h1>
       </div>
       <div class="header-controls">
@@ -89,10 +109,6 @@ function openStation(name) {
             {{ opt.label }}
           </button>
         </div>
-        <router-link to="/add" class="btn btn-primary desktop-cta">
-          <Plus :size="16" :stroke-width="2.4" />
-          <span>Add fill-up</span>
-        </router-link>
       </div>
     </header>
 
@@ -102,81 +118,100 @@ function openStation(name) {
       description="Record your first fill-up to track spending, fuel prices, and full-to-full mileage offline."
     >
       <template #actions>
-        <router-link to="/add" class="btn btn-primary">
-          <Plus :size="16" />
+        <router-link to="/add" class="btn btn-primary btn-lg">
+          <Plus :size="18" />
           <span>Log first fill-up</span>
         </router-link>
-        <button type="button" class="btn btn-secondary" @click="onLoadDemo">
+        <button type="button" class="btn btn-secondary btn-lg" @click="onLoadDemo">
           Load sample data (4 fills)
         </button>
       </template>
     </EmptyState>
 
     <template v-else>
-      <!-- Primary Editorial Spending Band -->
-      <div class="hero-band">
-        <div class="hero-main">
-          <div class="hero-label">Total fuel spending · {{ bounds.label }}</div>
-          <div class="hero-amount tabular">{{ settings.fmtMoney(summary.totalCost) }}</div>
-          <div class="hero-meta">
-            <span class="tabular">
-              {{ summary.count }} {{ summary.count === 1 ? 'fill-up' : 'fill-ups' }}
-            </span>
-            <template v-if="comparison">
-              <span class="meta-sep">·</span>
+      <!-- Hero Spending Card (Visual Focal Point — Prägnanz + Fitts's Law) -->
+      <div class="hero-card">
+        <div class="hero-top">
+          <div class="hero-main">
+            <span class="hero-label">Total spent · {{ bounds.label }}</span>
+            <div class="hero-amount tabular">{{ settings.fmtMoney(summary.totalCost) }}</div>
+            <div class="hero-meta">
+              <span class="pill-count tabular">
+                {{ summary.count }} {{ summary.count === 1 ? 'fill-up' : 'fill-ups' }}
+              </span>
               <span
-                class="delta-inline tabular"
+                v-if="comparison"
+                class="delta-pill tabular"
                 :class="comparison.diffAmount > 0 ? 'is-up' : 'is-down'"
               >
                 <TrendingUp v-if="comparison.diffAmount > 0" :size="13" />
                 <TrendingDown v-else :size="13" />
-                {{ comparison.diffAmount >= 0 ? '+' : '' }}{{ comparison.diffPercent.toFixed(0) }}%
-                vs previous period ({{ settings.fmtMoney(comparison.previousCost) }})
+                {{ comparison.diffAmount >= 0 ? '+' : '' }}{{ comparison.diffPercent.toFixed(0) }}% vs prev ({{ settings.fmtMoney(comparison.previousCost) }})
               </span>
-            </template>
-            <template v-else-if="period !== 'all'">
-              <span class="meta-sep">·</span>
-              <span class="muted">No prior period data to compare</span>
-            </template>
+              <span v-else-if="period !== 'all'" class="hero-muted">
+                No prior period to compare
+              </span>
+            </div>
+          </div>
+
+          <router-link to="/add" class="btn btn-primary btn-lg hero-cta">
+            <Plus :size="18" :stroke-width="2.5" />
+            <span>Log fill-up</span>
+          </router-link>
+        </div>
+      </div>
+
+      <!-- 4 Core Metric Tiles (Miller's Law: tight chunk of 4) -->
+      <div class="metric-grid">
+        <div class="metric-tile">
+          <span class="metric-icon is-neutral" aria-hidden="true"><Route :size="16" /></span>
+          <div class="metric-copy">
+            <span class="metric-lbl">Distance</span>
+            <span class="metric-val tabular">
+              {{ summary.totalDistance > 0 ? settings.fmtDist(summary.totalDistance, 0) : '—' }}
+              <small v-if="summary.totalDistance > 0">{{ settings.prefs.distanceUnit }}</small>
+            </span>
           </div>
         </div>
 
-        <dl class="hero-metrics">
-          <div class="metric-cell">
-            <dt>Distance</dt>
-            <dd class="tabular">
-              {{ summary.totalDistance > 0 ? settings.fmtDist(summary.totalDistance, 0) : '—' }}
-              <span v-if="summary.totalDistance > 0" class="unit">{{ settings.prefs.distanceUnit }}</span>
-            </dd>
-          </div>
-          <div class="metric-cell">
-            <dt>Fuel purchased</dt>
-            <dd class="tabular">
+        <div class="metric-tile">
+          <span class="metric-icon is-neutral" aria-hidden="true"><Droplet :size="16" /></span>
+          <div class="metric-copy">
+            <span class="metric-lbl">Fuel bought</span>
+            <span class="metric-val tabular">
               {{ settings.fmtVol(summary.totalVolume, 1) }}
-              <span class="unit">{{ settings.prefs.volumeUnit }}</span>
-            </dd>
+              <small>{{ settings.prefs.volumeUnit }}</small>
+            </span>
           </div>
-          <div class="metric-cell">
-            <dt>Avg efficiency</dt>
-            <dd class="tabular is-accent">
+        </div>
+
+        <div class="metric-tile is-accent-tile">
+          <span class="metric-icon is-cyan" aria-hidden="true"><Gauge :size="16" /></span>
+          <div class="metric-copy">
+            <span class="metric-lbl">Avg efficiency</span>
+            <span class="metric-val tabular is-cyan-text">
               {{ displayAvgEfficiency }}
-              <span v-if="displayAvgEfficiency !== '—'" class="unit">{{ settings.prefs.efficiencyFormat }}</span>
-            </dd>
+              <small v-if="displayAvgEfficiency !== '—'">{{ settings.prefs.efficiencyFormat }}</small>
+            </span>
           </div>
-          <div class="metric-cell">
-            <dt>Cost / {{ settings.prefs.distanceUnit === 'miles' ? 'mi' : 'km' }}</dt>
-            <dd class="tabular">
+        </div>
+
+        <div class="metric-tile">
+          <span class="metric-icon is-emerald" aria-hidden="true"><Wallet :size="16" /></span>
+          <div class="metric-copy">
+            <span class="metric-lbl">Cost / {{ costUnitLabel }}</span>
+            <span class="metric-val tabular">
               {{ summary.costPerKm !== null ? settings.fmtCostPerDist(summary.costPerKm) : '—' }}
-            </dd>
+            </span>
           </div>
-        </dl>
+        </div>
       </div>
 
       <p v-if="periodRecords.length === 0" class="period-note">
-        No fill-ups logged during {{ bounds.label.toLowerCase() }}. Try a wider range above.
+        No fill-ups logged during {{ bounds.label.toLowerCase() }}. Try selecting a wider range above.
       </p>
 
-      <!-- Charts Row -->
+      <!-- Charts Grid -->
       <div class="charts-row">
         <div class="panel chart-panel">
           <div class="section-header">
@@ -200,13 +235,13 @@ function openStation(name) {
         </div>
       </div>
 
-      <!-- Recent Activity & Stations -->
+      <!-- Recent Activity & Frequent Stations -->
       <div class="bottom-grid" :class="{ 'is-single': stations.length === 0 }">
-        <section class="ledger-section">
+        <section class="panel list-panel">
           <div class="section-header">
             <h2 class="section-title">Recent fill-ups</h2>
             <router-link to="/records" class="btn-link">
-              <span>All records ({{ fuel.records.length }})</span>
+              <span>View all ({{ fuel.records.length }})</span>
               <ArrowRight :size="13" />
             </router-link>
           </div>
@@ -214,29 +249,34 @@ function openStation(name) {
           <ul class="ledger-list">
             <li v-for="rec in recentActivity" :key="rec.id">
               <button type="button" class="ledger-row" @click="ui.openDetailModal(rec.id)">
-                <div class="ledger-left">
-                  <span class="ledger-date tabular">{{ formatShortDate(rec.date) }}</span>
-                  <div class="ledger-desc">
+                <span
+                  class="tank-dot"
+                  :class="rec.isFullTank ? 'is-full' : 'is-partial'"
+                  :title="rec.isFullTank ? 'Full tank' : 'Partial fill'"
+                  aria-hidden="true"
+                >
+                  <Fuel :size="14" />
+                </span>
+                <div class="ledger-main">
+                  <div class="ledger-title-row">
                     <span class="ledger-station">{{ rec.station || 'Fuel fill-up' }}</span>
-                    <span class="ledger-sub tabular">
-                      {{ settings.fmtVol(rec.volume, 2) }} {{ settings.prefs.volumeUnit }}
-                      · {{ settings.fmtDist(rec.odometer, 0) }} {{ settings.prefs.distanceUnit }}
+                    <span class="ledger-amount tabular">{{ settings.fmtMoney(rec.totalCost) }}</span>
+                  </div>
+                  <div class="ledger-sub-row tabular">
+                    <span>
+                      {{ formatShortDate(rec.date) }} · {{ settings.fmtVol(rec.volume, 1) }} {{ settings.prefs.volumeUnit }}
                       <template v-if="!rec.isFullTank"> · Partial</template>
                     </span>
+                    <span>{{ settings.fmtPrice(rec.unitPrice) }}/{{ settings.prefs.volumeUnit }}</span>
                   </div>
                 </div>
-                <div class="ledger-right">
-                  <span class="ledger-amount tabular">{{ settings.fmtMoney(rec.totalCost) }}</span>
-                  <span class="ledger-price tabular">
-                    {{ settings.fmtPrice(rec.unitPrice) }}/{{ settings.prefs.volumeUnit }}
-                  </span>
-                </div>
+                <ChevronRight :size="15" class="row-arrow" aria-hidden="true" />
               </button>
             </li>
           </ul>
         </section>
 
-        <section v-if="stations.length > 0" class="stations-section">
+        <section v-if="stations.length > 0" class="panel list-panel">
           <div class="section-header">
             <h2 class="section-title">Frequent stations</h2>
             <router-link to="/insights" class="btn-link">
@@ -253,7 +293,7 @@ function openStation(name) {
                   <span class="station-cost tabular">{{ settings.fmtMoney(st.totalCost) }}</span>
                 </div>
                 <div class="station-bar">
-                  <div class="station-bar-fill" :style="{ width: `${Math.max(4, st.sharePercent)}%` }" />
+                  <div class="station-bar-fill" :style="{ width: `${Math.max(6, st.sharePercent)}%` }" />
                 </div>
                 <div class="station-meta tabular">
                   <span>{{ st.count }} {{ st.count === 1 ? 'visit' : 'visits' }} · {{ st.sharePercent.toFixed(0) }}%</span>
@@ -272,11 +312,12 @@ function openStation(name) {
 .dashboard-view {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 .dashboard-view .page-header {
   margin-bottom: 0;
+  padding-bottom: 0;
 }
 
 .header-controls {
@@ -286,40 +327,39 @@ function openStation(name) {
   flex-wrap: wrap;
 }
 
-.desktop-cta {
-  display: none;
+/* Hero Card */
+.hero-card {
+  position: relative;
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
 }
 
-@media (min-width: 840px) {
-  .desktop-cta {
-    display: inline-flex;
-  }
-}
-
-/* Editorial Hero Spending Band */
-.hero-band {
+.hero-top {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  padding-bottom: var(--space-6);
-  border-bottom: 1px solid var(--border-subtle);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  flex-wrap: wrap;
 }
 
 .hero-label {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
 
 .hero-amount {
-  font-size: clamp(2.1rem, 5vw, 3rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+  font-size: clamp(2.25rem, 6vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
   color: var(--text);
-  margin: var(--space-2) 0;
+  margin: var(--space-2) 0 var(--space-3);
 }
 
 .hero-meta {
@@ -327,68 +367,139 @@ function openStation(name) {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.pill-count {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
   font-size: var(--text-xs);
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
-.meta-sep {
-  color: var(--text-muted);
-}
-
-.muted {
-  color: var(--text-muted);
-}
-
-.delta-inline {
+.delta-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
-.delta-inline.is-up {
+.delta-pill.is-up {
+  background-color: var(--warning-soft);
   color: var(--warning);
 }
 
-.delta-inline.is-down {
-  color: var(--primary);
+.delta-pill.is-down {
+  background-color: var(--primary-soft);
+  color: var(--primary-bright);
 }
 
-.hero-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-6);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border-subtle);
+.hero-muted {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
-@media (min-width: 680px) {
-  .hero-metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+.hero-cta {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .hero-cta {
+    width: auto;
   }
 }
 
-.metric-cell dt {
+/* 4 Metric Tiles */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 840px) {
+  .metric-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+.metric-tile {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-shadow: var(--shadow-sm);
+}
+
+.metric-tile.is-accent-tile {
+  background-color: var(--surface);
+  border-color: var(--border);
+}
+
+.metric-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.metric-icon.is-neutral {
+  background-color: var(--surface-elevated);
+  color: var(--text-secondary);
+}
+
+.metric-icon.is-cyan {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.metric-icon.is-emerald {
+  background-color: var(--primary-soft);
+  color: var(--primary-bright);
+}
+
+.metric-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.metric-lbl {
   font-size: 0.72rem;
   font-weight: 500;
   color: var(--text-muted);
-  margin-bottom: 4px;
 }
 
-.metric-cell dd {
-  font-size: var(--text-lg);
-  font-weight: 700;
+.metric-val {
+  font-size: 1.18rem;
+  font-weight: 750;
   letter-spacing: -0.02em;
   color: var(--text);
+  line-height: 1.2;
 }
 
-.metric-cell dd.is-accent {
-  color: var(--primary);
+.metric-val.is-cyan-text {
+  color: var(--accent);
 }
 
-.metric-cell .unit {
-  font-size: var(--text-xs);
-  font-weight: 500;
+.metric-val small {
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--text-secondary);
   margin-left: 2px;
 }
@@ -397,8 +508,9 @@ function openStation(name) {
   font-size: var(--text-sm);
   color: var(--text-muted);
   padding: var(--space-3) var(--space-4);
+  background-color: var(--surface);
   border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 
 /* Charts */
@@ -423,110 +535,130 @@ function openStation(name) {
 .bottom-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 @media (min-width: 960px) {
   .bottom-grid:not(.is-single) {
     grid-template-columns: 1.45fr 1fr;
-    gap: var(--space-8);
+    gap: var(--space-5);
   }
+}
+
+.list-panel {
+  padding: var(--space-5);
 }
 
 .ledger-list,
 .station-list {
   list-style: none;
-  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .ledger-row {
   width: 100%;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--border-subtle);
-  padding: var(--space-3) var(--space-2);
+  background-color: var(--bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-fast);
+  transition: background-color var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
 }
 
 .ledger-row:hover {
-  background-color: var(--surface);
+  background-color: var(--surface-elevated);
+  border-color: var(--border);
 }
 
-.ledger-left {
-  display: flex;
+.ledger-row:active {
+  transform: scale(0.995);
+}
+
+.tank-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.ledger-date {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--text-muted);
-  width: 52px;
+  justify-content: center;
   flex-shrink: 0;
 }
 
-.ledger-desc {
+.tank-dot.is-full {
+  background-color: var(--primary-soft);
+  color: var(--primary-bright);
+}
+
+.tank-dot.is-partial {
+  background-color: var(--warning-soft);
+  color: var(--warning);
+}
+
+.ledger-main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  gap: 2px;
+}
+
+.ledger-title-row,
+.ledger-sub-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
 }
 
 .ledger-station {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 650;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ledger-sub {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-}
-
-.ledger-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+.ledger-amount {
+  font-size: var(--text-sm);
+  font-weight: 750;
+  color: var(--text);
   flex-shrink: 0;
 }
 
-.ledger-amount {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--text);
+.ledger-sub-row {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
-.ledger-price {
-  font-size: 0.72rem;
+.row-arrow {
   color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .station-row {
   width: 100%;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--border-subtle);
-  padding: var(--space-3) var(--space-2);
+  background-color: var(--bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-fast);
+  transition: background-color var(--dur-fast), border-color var(--dur-fast);
 }
 
 .station-row:hover {
-  background-color: var(--surface);
+  background-color: var(--surface-elevated);
+  border-color: var(--border);
 }
 
 .station-top {
@@ -537,17 +669,17 @@ function openStation(name) {
 }
 
 .station-name {
-  font-weight: 600;
+  font-weight: 650;
   color: var(--text);
 }
 
 .station-cost {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text);
 }
 
 .station-bar {
-  height: 4px;
+  height: 6px;
   border-radius: var(--radius-full);
   background-color: var(--surface-elevated);
   overflow: hidden;

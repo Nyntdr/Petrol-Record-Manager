@@ -573,10 +573,7 @@ function goPage(page) {
 .summary-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-5);
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+  gap: var(--space-3);
 }
 
 @media (min-width: 640px) {
@@ -585,22 +582,32 @@ function goPage(page) {
   }
 }
 
+.summary-strip > div {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: var(--shadow-sm);
+}
+
 .summary-strip dt {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 
 .summary-strip dd {
-  font-size: var(--text-md);
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 750;
+  letter-spacing: -0.02em;
   color: var(--text);
   margin-top: 2px;
 }
 
 .summary-strip dd.is-accent {
-  color: var(--primary);
+  color: var(--accent);
 }
 
 /* Cards View */
@@ -619,19 +626,22 @@ function goPage(page) {
 
 .record-card {
   background-color: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   cursor: pointer;
-  transition: border-color var(--dur-fast), background-color var(--dur-fast);
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), transform var(--dur-fast), box-shadow var(--dur-fast);
 }
 
 .record-card:hover {
-  border-color: var(--border);
-  background-color: var(--surface-hover);
+  border-color: var(--text-muted);
+  background-color: var(--surface-elevated);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .card-top {
@@ -727,7 +737,11 @@ function goPage(page) {
 
 /* Desktop Table View */
 .logbook-table-wrap {
-  border-top: 1px solid var(--border-subtle);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .logbook-table {
@@ -753,12 +767,13 @@ function goPage(page) {
 
 .logbook-table th {
   text-align: left;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
-  padding: var(--space-3) var(--space-2);
+  background-color: var(--surface-elevated);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
 }
 
@@ -773,13 +788,17 @@ function goPage(page) {
 }
 
 .logbook-row:hover {
-  background-color: var(--surface);
+  background-color: var(--surface-hover);
 }
 
 .logbook-table td {
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
+}
+
+.logbook-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .td-date {
