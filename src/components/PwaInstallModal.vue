@@ -8,11 +8,11 @@ const ui = useUiStore()
 <template>
   <BaseModal
     :open="ui.installGuideOpen"
-    :title="ui.installGuideMode === 'ios' ? 'Install on iPhone or iPad' : 'Install FuelTrack'"
+    :title="ui.installGuideMode === 'ios' ? 'Install on iPhone or iPad' : 'Install FuelTrack Garnus'"
     @close="ui.closeInstallGuide()"
   >
     <div v-if="ui.installGuideMode === 'ios'" class="guide-body">
-      <p>To add FuelTrack to your home screen with full offline support:</p>
+      <p>To add FuelTrack Garnus to your home screen with full offline support:</p>
       <ol>
         <li>Tap the <strong>Share</strong> button at the bottom of Safari.</li>
         <li>Scroll down and choose <strong>Add to Home Screen</strong>.</li>
@@ -21,7 +21,7 @@ const ui = useUiStore()
     </div>
 
     <div v-else class="guide-body">
-      <p>Install FuelTrack as a standalone app for offline access without browser chrome:</p>
+      <p>Install FuelTrack Garnus as a standalone app for offline access without browser chrome:</p>
       <ul>
         <li><strong>Android (Chrome / Edge / Samsung):</strong> Open the browser menu (⋮) and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
         <li><strong>Desktop (Chrome / Edge):</strong> Click the install icon in the right side of the address bar.</li>

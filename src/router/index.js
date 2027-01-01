@@ -49,7 +49,7 @@ router.beforeEach((to) => {
 router.afterEach((to) => {
   if (typeof document !== 'undefined') {
     const section = to.meta?.title ? `${to.meta.title} · ` : ''
-    document.title = `${section}FuelTrack`
+    document.title = `${section}FuelTrack Garnus`
   }
 })
 

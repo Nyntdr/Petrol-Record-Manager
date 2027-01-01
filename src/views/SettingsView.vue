@@ -464,7 +464,7 @@ function onFactoryReset() {
           <div class="action-row">
             <button type="button" class="btn btn-primary" :disabled="ui.isStandalone" @click="promptInstall">
               <Download :size="15" />
-              <span>{{ ui.isStandalone ? 'Already installed' : 'Install FuelTrack' }}</span>
+              <span>{{ ui.isStandalone ? 'Already installed' : 'Install FuelTrack Garnus' }}</span>
             </button>
             <button v-if="ui.updateAvailable" type="button" class="btn btn-secondary" @click="applyUpdate">
               <RefreshCw :size="15" />
@@ -490,7 +490,7 @@ function onFactoryReset() {
               <ChevronRight :size="15" />
             </router-link>
             <router-link to="/about" class="info-link-row">
-              <span>About FuelTrack</span>
+              <span>About FuelTrack Garnus</span>
               <ChevronRight :size="15" />
             </router-link>
             <button type="button" class="info-link-row" @click="settings.reopenOnboarding()">

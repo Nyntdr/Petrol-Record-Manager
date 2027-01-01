@@ -19,7 +19,7 @@ import InfoLayout from '../components/InfoLayout.vue'
     <section>
       <h2>How records are stored</h2>
       <p>
-        FuelTrack stores fill-ups in an IndexedDB object store named <code>records</code>, keyed by record ID.
+        FuelTrack Garnus stores fill-ups in an IndexedDB object store named <code>records</code>, keyed by record ID.
         Preferences, optional vehicle details, view mode, migration status, backup timestamp, and onboarding state
         live separately in the <code>meta</code> object store so they never mix with your fuel entries.
       </p>
@@ -37,7 +37,7 @@ import InfoLayout from '../components/InfoLayout.vue'
     <section>
       <h2>Legacy localStorage migration</h2>
       <p>
-        When upgrading from the earlier vanilla JavaScript version, FuelTrack reads <code>petrol_tracker_prefs</code>
+        When upgrading from the earlier vanilla JavaScript version, FuelTrack Garnus reads <code>petrol_tracker_prefs</code>
         first to detect whether your legacy records were stored in imperial or metric units, converts if necessary,
         verifies the IndexedDB write, and records a completion marker. Original <code>localStorage</code> keys are
         left untouched as a safety fallback.
@@ -47,7 +47,7 @@ import InfoLayout from '../components/InfoLayout.vue'
     <section>
       <h2>Browser persistence & quotas</h2>
       <p>
-        FuelTrack asks the browser for persistent storage via <code>navigator.storage.persist()</code> where supported.
+        FuelTrack Garnus asks the browser for persistent storage via <code>navigator.storage.persist()</code> where supported.
         Browsers still decide whether to grant it, and clearing site data or uninstalling can remove records. Keeping
         occasional JSON backups is recommended.
       </p>

@@ -2,7 +2,7 @@
   "name": "petrol-record-manager",
   "private": true,
   "version": "2.0.0",
-  "description": "FuelTrack - Personal offline-first fuel expense and vehicle mileage journal",
+  "description": "FuelTrack Garnus - Personal offline-first fuel expense and vehicle mileage journal",
   "type": "module",
   "scripts": {
     "dev": "vite",

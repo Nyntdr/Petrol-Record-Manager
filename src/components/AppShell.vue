@@ -51,7 +51,7 @@ function isActive(item) {
         <span class="brand-mark" aria-hidden="true">
           <Fuel :size="16" :stroke-width="2.2" />
         </span>
-        <span class="brand-name">FuelTrack</span>
+        <span class="brand-name">FuelTrack Garnus</span>
       </router-link>
 
       <div class="header-actions">
@@ -59,7 +59,7 @@ function isActive(item) {
           v-if="!ui.isStandalone && ui.installBannerDismissed"
           type="button"
           class="install-pill"
-          aria-label="Install FuelTrack"
+          aria-label="Install FuelTrack Garnus"
           @click="promptInstall"
         >
           <Download :size="13" :stroke-width="2.4" />
@@ -85,7 +85,7 @@ function isActive(item) {
           <Fuel :size="17" :stroke-width="2.2" />
         </span>
         <div class="brand-copy">
-          <span class="brand-name">FuelTrack</span>
+          <span class="brand-name">FuelTrack Garnus</span>
           <span class="brand-sub">Expense Journal</span>
         </div>
       </router-link>
@@ -151,7 +151,7 @@ function isActive(item) {
     <main class="main-area" id="main-content">
       <!-- PWA Update Banner -->
       <div v-if="ui.updateAvailable" class="notice-banner is-update" role="status">
-        <span>A newer version of FuelTrack is ready.</span>
+        <span>A newer version of FuelTrack Garnus is ready.</span>
         <button type="button" class="btn btn-sm btn-primary" @click="applyUpdate">Reload</button>
       </div>
 
@@ -163,7 +163,7 @@ function isActive(item) {
         aria-label="Install app"
       >
         <div class="notice-copy">
-          <strong>Install FuelTrack</strong>
+          <strong>Install FuelTrack Garnus</strong>
           <span>Fast offline access from your home screen.</span>
         </div>
         <div class="notice-actions">
@@ -236,9 +236,10 @@ function isActive(item) {
 }
 
 .brand-name {
-  font-size: 0.98rem;
+  font-size: 0.94rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .brand-sub {

@@ -20,7 +20,7 @@ import { APP_NAME, APP_VERSION, MAINTAINER_CONTACT, RELEASE_LABEL } from '../con
     <section>
       <h2>Project overview</h2>
       <p>
-        FuelTrack started as a personal replacement for tracking petrol fill-ups inside a plain notes app. The goal
+        FuelTrack Garnus started as a personal replacement for tracking petrol fill-ups inside a plain notes app. The goal
         is simple: make logging a fill-up fast, calculate honest full-to-full mileage, and keep your fuel history under
         your own control.
       </p>

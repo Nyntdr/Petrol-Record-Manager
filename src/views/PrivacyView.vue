@@ -19,7 +19,7 @@ import { APP_NAME, APP_VERSION, MAINTAINER_CONTACT, PRIVACY_LAST_UPDATED } from 
 
     <section>
       <h2>1. Information stored</h2>
-      <p>FuelTrack may store the following information that you enter or configure:</p>
+      <p>FuelTrack Garnus may store the following information that you enter or configure:</p>
       <ul>
         <li>Fuel fill-up dates and times.</li>
         <li>Odometer readings.</li>
@@ -47,7 +47,7 @@ import { APP_NAME, APP_VERSION, MAINTAINER_CONTACT, PRIVACY_LAST_UPDATED } from 
     <section>
       <h2>3. Online data transmission</h2>
       <p>
-        FuelTrack does not intentionally transmit fuel records, odometer readings, station information, or personal
+        FuelTrack Garnus does not intentionally transmit fuel records, odometer readings, station information, or personal
         expense history to any remote server.
       </p>
       <p>
@@ -84,7 +84,7 @@ import { APP_NAME, APP_VERSION, MAINTAINER_CONTACT, PRIVACY_LAST_UPDATED } from 
     <section>
       <h2>6. Device security</h2>
       <p>
-        FuelTrack does <strong>not</strong> encrypt records at rest inside IndexedDB. Browser-managed local storage
+        FuelTrack Garnus does <strong>not</strong> encrypt records at rest inside IndexedDB. Browser-managed local storage
         is not equivalent to encrypted storage. Protect your device with a screen lock and avoid sharing unlocked
         devices or browser profiles if your records are private.
       </p>
@@ -94,7 +94,7 @@ import { APP_NAME, APP_VERSION, MAINTAINER_CONTACT, PRIVACY_LAST_UPDATED } from 
       <h2>7. Backups</h2>
       <p>
         Exported JSON and CSV files contain your fuel expense and vehicle information in plain text. Once downloaded,
-        those files are outside FuelTrack's local browser storage boundary — store them securely.
+        those files are outside FuelTrack Garnus's local browser storage boundary — store them securely.
       </p>
     </section>
 
@@ -104,7 +104,7 @@ import { APP_NAME, APP_VERSION, MAINTAINER_CONTACT, PRIVACY_LAST_UPDATED } from 
         Project contact: <strong>{{ MAINTAINER_CONTACT }}</strong>
       </p>
       <p v-else>
-        FuelTrack is a personal open-style utility project. No separate commercial entity or dedicated support email
+        FuelTrack Garnus is a personal open-style utility project. No separate commercial entity or dedicated support email
         is configured in this build.
       </p>
       <p class="meta-note">Version {{ APP_VERSION }} · Last updated {{ PRIVACY_LAST_UPDATED }}</p>

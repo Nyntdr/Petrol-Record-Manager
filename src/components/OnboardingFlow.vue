@@ -111,7 +111,7 @@ onUnmounted(() => {
     class="onboarding-backdrop"
     role="dialog"
     aria-modal="true"
-    aria-label="Welcome to FuelTrack"
+    aria-label="Welcome to FuelTrack Garnus"
   >
     <div class="onboarding-card">
       <!-- Top Bar: Brand & Progress -->
@@ -120,7 +120,7 @@ onUnmounted(() => {
           <span class="brand-mark" aria-hidden="true">
             <Fuel :size="15" :stroke-width="2.2" />
           </span>
-          <span class="brand-name">FuelTrack</span>
+          <span class="brand-name">FuelTrack Garnus</span>
         </div>
 
         <button type="button" class="skip-link" @click="finish(true)">
@@ -182,7 +182,7 @@ onUnmounted(() => {
           </div>
           <h1 class="step-title">Accurate full-to-full efficiency.</h1>
           <p class="step-lead">
-            FuelTrack calculates mileage using the standard full-tank method rather than rough estimates.
+            FuelTrack Garnus calculates mileage using the standard full-tank method rather than rough estimates.
           </p>
 
           <ol class="explain-list">
@@ -192,7 +192,7 @@ onUnmounted(() => {
             </li>
             <li>
               <strong>Log partial fills anytime.</strong>
-              <span>If you only top up partway, FuelTrack carries that volume forward automatically.</span>
+              <span>If you only top up partway, FuelTrack Garnus carries that volume forward automatically.</span>
             </li>
             <li>
               <strong>Fill full again to measure.</strong>
@@ -213,11 +213,11 @@ onUnmounted(() => {
           </div>
           <h1 class="step-title">Your records belong to you.</h1>
           <p class="step-lead">
-            FuelTrack stores your fuel records locally on your device using IndexedDB. You do not need an account, email, or cloud sync to use its core features.
+            FuelTrack Garnus stores your fuel records locally on your device using IndexedDB. You do not need an account, email, or cloud sync to use its core features.
           </p>
 
           <ul class="feature-list">
-            <li>Your records are not sent to a FuelTrack account or central database.</li>
+            <li>Your records are not sent to a FuelTrack Garnus account or central database.</li>
             <li>Export or restore JSON and CSV backups whenever you choose.</li>
             <li>Delete individual entries or reset everything directly in Settings.</li>
           </ul>

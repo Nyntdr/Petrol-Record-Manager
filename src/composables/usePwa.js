@@ -38,7 +38,7 @@ export function usePwa() {
       deferredPrompt = null
       ui.canPromptInstall = false
       ui.isStandalone = true
-      ui.showToast('FuelTrack installed on your device.', 'success')
+      ui.showToast('FuelTrack Garnus installed on your device.', 'success')
     })
 
     try {
@@ -72,7 +72,7 @@ export function usePwa() {
 
   async function promptInstall() {
     if (ui.isStandalone) {
-      ui.showToast('FuelTrack is already installed.', 'info')
+      ui.showToast('FuelTrack Garnus is already installed.', 'info')
       return
     }
 
@@ -81,7 +81,7 @@ export function usePwa() {
         await deferredPrompt.prompt()
         const choice = await deferredPrompt.userChoice
         if (choice.outcome === 'accepted') {
-          ui.showToast('Installing FuelTrack…', 'success')
+          ui.showToast('Installing FuelTrack Garnus…', 'success')
         }
       } catch {
         // Ignore canceled/blocked prompt errors

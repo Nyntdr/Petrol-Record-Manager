@@ -9,8 +9,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       manifest: {
-        name: 'FuelTrack — Fuel Expense & Mileage Journal',
-        short_name: 'FuelTrack',
+        name: 'FuelTrack Garnus — Fuel Expense & Mileage Journal',
+        short_name: 'FuelTrack Garnus',
         description: 'Personal offline-first fuel expense journal, mileage tracker, and price history logbook.',
         id: '/',
         start_url: '/',

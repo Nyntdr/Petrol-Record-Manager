@@ -1,4 +1,4 @@
-# FuelTrack (Petrol-Record-Manager)
+# FuelTrack Garnus (Petrol-Record-Manager)
 
 A personal, offline-first Progressive Web App for recording vehicle fuel fill-ups, tracking petrol expenses, monitoring fuel prices, and calculating full-to-full mileage.
 
