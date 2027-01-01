@@ -539,17 +539,6 @@ function isActive(item) {
     box-shadow: var(--inner-highlight);
   }
 
-  .sidebar-link.is-active:not(.is-primary)::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 9px;
-    bottom: 9px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background-color: var(--primary);
-  }
-
   .sidebar-link.is-active:not(.is-primary) svg {
     color: var(--primary-bright);
   }
