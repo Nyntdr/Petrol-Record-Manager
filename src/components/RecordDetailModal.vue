@@ -210,7 +210,7 @@ function onDelete() {
 .detail-warnings {
   padding: var(--space-3);
   background-color: var(--warning-soft);
-  border: 1px solid var(--warning-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--warning);
   font-size: var(--text-xs);

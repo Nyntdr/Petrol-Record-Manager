@@ -30,11 +30,11 @@ const isLightTheme = computed(() => {
 })
 
 const navItems = [
-  { to: '/', name: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/records', name: 'records', label: 'Records', icon: List },
-  { to: '/add', name: 'add', label: 'Add', fullLabel: 'Add Fill-up', icon: Plus, isPrimary: true },
-  { to: '/insights', name: 'insights', label: 'Insights', icon: LineChart },
-  { to: '/settings', name: 'settings', label: 'Settings', icon: Settings }
+  { to: '/', name: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, kbd: '1' },
+  { to: '/records', name: 'records', label: 'Records', icon: List, kbd: '2' },
+  { to: '/add', name: 'add', label: 'Add', fullLabel: 'Add Fill-up', icon: Plus, isPrimary: true, kbd: '3' },
+  { to: '/insights', name: 'insights', label: 'Insights', icon: LineChart, kbd: '4' },
+  { to: '/settings', name: 'settings', label: 'Settings', icon: Settings, kbd: '5' }
 ]
 
 function isActive(item) {
@@ -45,11 +45,11 @@ function isActive(item) {
 
 <template>
   <div class="app-shell">
-    <!-- Mobile Top Header -->
+    <!-- Mobile Top Header (frosted glass, uncluttered) -->
     <header class="mobile-header" role="banner">
       <router-link to="/" class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <Fuel :size="16" :stroke-width="2.2" />
+          <Fuel :size="16" :stroke-width="2.3" />
         </span>
         <span class="brand-name">FuelTrack Garnus</span>
       </router-link>
@@ -68,7 +68,7 @@ function isActive(item) {
         <span class="unit-tag tabular">{{ settings.unitBadge }}</span>
         <button
           type="button"
-          class="btn-icon"
+          class="btn-icon header-icon"
           :aria-label="isLightTheme ? 'Switch to dark theme' : 'Switch to light theme'"
           @click="settings.toggleTheme()"
         >
@@ -82,7 +82,7 @@ function isActive(item) {
     <aside class="sidebar" aria-label="Main navigation">
       <router-link to="/" class="brand sidebar-brand">
         <span class="brand-mark" aria-hidden="true">
-          <Fuel :size="17" :stroke-width="2.2" />
+          <Fuel :size="17" :stroke-width="2.3" />
         </span>
         <div class="brand-copy">
           <span class="brand-name">FuelTrack Garnus</span>
@@ -98,8 +98,9 @@ function isActive(item) {
           class="sidebar-link"
           :class="{ 'is-active': isActive(item), 'is-primary': item.isPrimary }"
         >
-          <component :is="item.icon" :size="17" :stroke-width="item.isPrimary ? 2.4 : 1.9" />
-          <span>{{ item.fullLabel || item.label }}</span>
+          <component :is="item.icon" :size="18" :stroke-width="item.isPrimary ? 2.5 : 1.9" />
+          <span class="link-text">{{ item.fullLabel || item.label }}</span>
+          <kbd v-if="!item.isPrimary" class="nav-kbd">{{ item.kbd }}</kbd>
         </router-link>
       </nav>
 
@@ -179,7 +180,7 @@ function isActive(item) {
       </div>
     </main>
 
-    <!-- Mobile Bottom Navigation -->
+    <!-- Mobile Bottom Navigation (Fitts's Law: raised center thumb action) -->
     <nav class="bottom-nav" aria-label="Mobile navigation">
       <router-link
         v-for="item in navItems"
@@ -190,7 +191,7 @@ function isActive(item) {
         :aria-label="item.fullLabel || item.label"
       >
         <span class="bottom-icon">
-          <component :is="item.icon" :size="item.isPrimary ? 20 : 19" :stroke-width="item.isPrimary ? 2.4 : 1.9" />
+          <component :is="item.icon" :size="item.isPrimary ? 22 : 19" :stroke-width="item.isPrimary ? 2.5 : 1.9" />
         </span>
         <span class="bottom-label">{{ item.label }}</span>
       </router-link>
@@ -211,14 +212,15 @@ function isActive(item) {
   align-items: center;
   gap: 10px;
   color: var(--text);
+  min-width: 0;
 }
 
 .brand-mark {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-sm);
   background-color: var(--primary);
-  color: #062118;
+  color: #052017;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -233,32 +235,35 @@ function isActive(item) {
   display: flex;
   flex-direction: column;
   line-height: 1.15;
+  min-width: 0;
 }
 
 .brand-name {
-  font-size: 0.94rem;
-  font-weight: 700;
+  font-size: 0.92rem;
+  font-weight: 750;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
 .brand-sub {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   color: var(--text-muted);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  margin-top: 1px;
 }
 
 .unit-tag {
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 0.68rem;
+  font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
-  padding: 4px 8px;
+  padding: 5px 8px;
   border-radius: var(--radius-xs);
   background-color: var(--surface-elevated);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* Mobile Header */
@@ -269,27 +274,36 @@ function isActive(item) {
   right: 0;
   height: calc(var(--header-height) + var(--safe-top));
   padding: var(--safe-top) var(--space-4) 0;
-  background-color: var(--surface);
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   z-index: 40;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.header-icon {
+  width: 34px;
+  height: 34px;
 }
 
 .install-pill {
-  height: 30px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 11px;
   border-radius: var(--radius-full);
   border: 0;
   background-color: var(--primary);
-  color: #062118;
+  color: #052017;
   font-size: 0.74rem;
   font-weight: 700;
   display: inline-flex;
@@ -302,7 +316,6 @@ function isActive(item) {
   color: #FFFFFF;
 }
 
-/* Sidebar (hidden on mobile) */
 .sidebar {
   display: none;
 }
@@ -312,7 +325,7 @@ function isActive(item) {
   flex: 1;
   padding: calc(var(--header-height) + var(--safe-top) + var(--space-4))
            var(--space-4)
-           calc(var(--bottom-nav-height) + var(--safe-bottom) + var(--space-6));
+           calc(var(--bottom-nav-height) + var(--safe-bottom) + var(--space-8));
 }
 
 .content-container {
@@ -329,6 +342,7 @@ function isActive(item) {
   border-radius: var(--radius-md);
   background-color: var(--surface);
   border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -337,8 +351,8 @@ function isActive(item) {
 }
 
 .notice-banner.is-update {
-  border-color: var(--primary-border);
-  background-color: var(--primary-soft);
+  border-color: var(--border);
+  background-color: var(--surface-elevated);
 }
 
 .notice-copy {
@@ -363,8 +377,9 @@ function isActive(item) {
 }
 
 .banner-close {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
+  background: transparent;
   border-color: transparent;
 }
 
@@ -376,8 +391,10 @@ function isActive(item) {
   right: 0;
   height: calc(var(--bottom-nav-height) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
-  background-color: var(--surface);
-  border-top: 1px solid var(--border-subtle);
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--border);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   z-index: 40;
@@ -391,13 +408,23 @@ function isActive(item) {
   gap: 3px;
   color: var(--text-muted);
   font-size: 0.68rem;
-  font-weight: 500;
+  font-weight: 600;
+  position: relative;
   transition: color var(--dur-fast);
 }
 
-.bottom-link.is-active {
-  color: var(--primary);
-  font-weight: 600;
+.bottom-link.is-active:not(.is-primary) {
+  color: var(--primary-bright);
+}
+
+.bottom-link.is-active:not(.is-primary)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 28px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background-color: var(--primary);
 }
 
 .bottom-icon {
@@ -411,17 +438,20 @@ function isActive(item) {
 
 .bottom-link.is-primary .bottom-icon {
   background-color: var(--primary);
-  color: #062118;
-  width: 40px;
-  height: 28px;
+  color: #052017;
+  width: 48px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  margin-top: -14px;
+  box-shadow: 0 0 0 4px var(--bg);
 }
 
 [data-theme="light"] .bottom-link.is-primary .bottom-icon {
   color: #FFFFFF;
 }
 
-.bottom-link.is-primary.is-active .bottom-icon {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+.bottom-link.is-primary.is-active {
+  color: var(--primary-bright);
 }
 
 /* Desktop Layout (>= 840px) */
@@ -445,7 +475,7 @@ function isActive(item) {
     width: var(--sidebar-width);
     flex-shrink: 0;
     background-color: var(--surface);
-    border-right: 1px solid var(--border-subtle);
+    border-right: 1px solid var(--border);
     padding: var(--space-5) var(--space-3);
     gap: var(--space-6);
   }
@@ -457,21 +487,44 @@ function isActive(item) {
   .sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
     flex: 1;
   }
 
   .sidebar-link {
     display: flex;
     align-items: center;
-    gap: 10px;
-    height: 38px;
+    gap: 11px;
+    height: 42px;
     padding: 0 var(--space-3);
     border-radius: var(--radius-sm);
     font-size: var(--text-sm);
     font-weight: 500;
     color: var(--text-secondary);
-    transition: background-color var(--dur-fast), color var(--dur-fast);
+    position: relative;
+    transition: background-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast);
+  }
+
+  .link-text {
+    flex: 1;
+  }
+
+  .nav-kbd {
+    font-size: 0.65rem;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--text-muted);
+    background-color: var(--bg);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: 1px 5px;
+    opacity: 0;
+    transition: opacity var(--dur-fast);
+  }
+
+  .sidebar-link:hover .nav-kbd,
+  .sidebar-link.is-active .nav-kbd {
+    opacity: 0.85;
   }
 
   .sidebar-link:hover {
@@ -479,21 +532,33 @@ function isActive(item) {
     color: var(--text);
   }
 
-  .sidebar-link.is-active {
+  .sidebar-link.is-active:not(.is-primary) {
     background-color: var(--surface-elevated);
     color: var(--text);
-    font-weight: 600;
+    font-weight: 650;
+    box-shadow: var(--inner-highlight);
   }
 
-  .sidebar-link.is-active svg {
-    color: var(--primary);
+  .sidebar-link.is-active:not(.is-primary)::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background-color: var(--primary);
+  }
+
+  .sidebar-link.is-active:not(.is-primary) svg {
+    color: var(--primary-bright);
   }
 
   .sidebar-link.is-primary {
     margin: var(--space-2) 0;
     background-color: var(--primary);
-    color: #062118;
-    font-weight: 600;
+    color: #052017;
+    font-weight: 700;
   }
 
   [data-theme="light"] .sidebar-link.is-primary {
@@ -502,10 +567,6 @@ function isActive(item) {
 
   .sidebar-link.is-primary:hover {
     background-color: var(--primary-hover);
-  }
-
-  .sidebar-link.is-primary.is-active svg {
-    color: inherit;
   }
 
   .sidebar-footer {
@@ -518,11 +579,11 @@ function isActive(item) {
 
   .sidebar-install-btn,
   .sidebar-update-btn {
-    height: 34px;
+    height: 36px;
     padding: 0 var(--space-3);
     border-radius: var(--radius-sm);
     border: 1px solid var(--border);
-    background: transparent;
+    background: var(--surface-elevated);
     color: var(--text-secondary);
     font-size: var(--text-xs);
     font-weight: 600;
@@ -534,14 +595,14 @@ function isActive(item) {
   }
 
   .sidebar-install-btn:hover {
-    background-color: var(--surface-elevated);
+    background-color: var(--surface-hover);
     color: var(--text);
   }
 
   .sidebar-update-btn {
-    border-color: var(--primary-border);
+    border-color: var(--border);
     background-color: var(--primary-soft);
-    color: var(--primary);
+    color: var(--primary-bright);
   }
 
   .sidebar-meta-row {

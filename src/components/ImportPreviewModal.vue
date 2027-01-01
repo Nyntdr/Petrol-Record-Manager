@@ -166,7 +166,7 @@ async function onOverwrite() {
 
 .preview-note.is-warn {
   background-color: var(--warning-soft);
-  border: 1px solid var(--warning-border);
+  border: 1px solid var(--border);
   color: var(--warning);
 }
 
@@ -174,7 +174,7 @@ async function onOverwrite() {
   font-size: var(--text-xs);
   padding: var(--space-3);
   background-color: var(--danger-soft);
-  border: 1px solid var(--danger-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--danger);
 }
